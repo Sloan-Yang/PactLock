@@ -1,0 +1,30 @@
+<section id="macLocal" hidden aria-label="管理本机锁定">
+  <div id="macToolbar">
+    <label for="macApps">本机应用</label>
+    <select id="macApps" aria-label="选择已有委托"></select>
+    <button id="macPickMore" class="plain">＋ 选择其他应用</button>
+  </div>
+  <div class="macRow">
+    <div class="lockBadge" aria-hidden="true">
+      <svg width="28" height="28" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" fill="none">
+        <rect x="4" y="10" width="16" height="11" rx="3"/><path d="M7 10V7a5 5 0 0 1 10 0v3m-5 4v3"/>
+      </svg>
+    </div>
+    <div class="macDetail">
+      <h2 id="macHeading">选择要锁定的应用</h2>
+      <p id="macDescription"></p>
+    </div>
+    <button id="macAction" class="primary">选择应用</button>
+  </div>
+  <div class="macLinks" id="macLinks" hidden>
+    <button id="macFile" class="plain"></button>
+    <button id="macRegenerate" class="plain" hidden>重新生成密钥</button>
+    <button id="macDiscard" class="plain">撤销委托</button>
+  </div>
+  <div id="macNote" role="status" hidden></div>
+  <div id="macTrialRow">
+    <div><b id="macTrialLabel">首次使用？</b><span id="macTrialDescription">和朋友试一次保管与解锁，不会锁定应用。</span></div>
+    <button id="macTrial" class="plain">测试异地配对</button>
+  </div>
+</section>
+<footer id="macFoot" hidden>仅限制当前账户启动所选应用的原件。应用更新、重新安装或管理员修改权限可能影响锁定。请妥善备份密钥。</footer>

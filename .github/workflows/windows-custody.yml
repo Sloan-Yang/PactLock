@@ -1,0 +1,37 @@
+name: Windows policy custody checks
+on:
+  push:
+    branches: [main, feature/wdac-custody, feature/friend-release-integrated]
+    paths: ["windows/**", "tests/**", ".github/workflows/windows-custody.yml"]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  offline:
+    runs-on: windows-latest
+    timeout-minutes: 10
+    defaults:
+      run:
+        shell: powershell
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Sign and validate without deploying
+        run: ./tests/SignLeague.ps1
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: npm ci --ignore-scripts
+      - name: Check mandatory signing, packaged UI and legacy release
+        run: |
+          ./tests/Desktop.ps1
+          ./tests/Persistence.ps1
+      - uses: actions/upload-artifact@v4
+        with:
+          name: PactLock-Windows-Custody
+          path: |
+            dist/PactLock.exe
+            dist/README*.md
+            dist/docs/
+          if-no-files-found: error

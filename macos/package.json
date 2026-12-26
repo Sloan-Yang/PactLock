@@ -1,0 +1,12 @@
+{
+  "name": "pactlock-mac-build",
+  "private": true,
+  "version": "0.7.0",
+  "type": "module",
+  "engines": {
+    "node": ">=22.12.0"
+  },
+  "scripts": {
+    "package": "node package-desktop.mjs"
+  }
+}

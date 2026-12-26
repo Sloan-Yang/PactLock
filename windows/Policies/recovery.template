@@ -1,0 +1,36 @@
+PactLock.ConfigCI.1 recovery
+CQAAAA==
+5PcHLkwZIE23yW9EpsWiNAQAyJEAAAAAAgAAAAEAAAACAAAAAAAAAAAAAgBAAAAAAQAAAAIAAAAqAAAAAAAAAAAAAAAAAAAAAAAAAAEAAAACAAAAKgAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAIAAAAA==
+AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAABAAAAAAAAAAAAAACDAAAAAAAAAAyAAAAAAAAAAAAAAAEAAAABAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAADAAAAAAAAAAMgAAAAAAAAAAAAAABAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAACAAAAFAAAAEEAbABsAEgAbwBzAHQASQBkAHMAAAAAAA4AAABBAGwAbABLAGUAeQBzAAAAAAAAACwAAABFAG4AdABlAHIAcAByAGkAcwBlAEQAZQBmAGkAbgBlAGQAQwBsAHMASQBkAAAAAAAAAAAAAQAAABQAAABQAG8AbABpAGMAeQBJAG4AZgBvAAAAAAAWAAAASQBuAGYAbwByAG0AYQB0AGkAbwBuAAAAAAAAAAgAAABOAGEAbQBlAAAAAAADAAAANAAAAFAAYQBjAHQATABvAGMAawAgAEwAZQBhAGcAdQBlACAAUgBlAGMAbwB2AGUAcgB5ACAAMgAAAAAAAwAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAABAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAUAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAYAAAA=
+AAAAAAcAAAAAAAAAAAAAAAAAAAAAAAAACAAAAAAAAAAJAAAAAAAAAAoAAAA=
+<?xml version="1.0" encoding="utf-8"?>
+<SiPolicy xmlns="urn:schemas-microsoft-com:sipolicy" PolicyType="Base Policy">
+  <VersionEx>2.0.0.0</VersionEx>
+  <PolicyID>{GUID}</PolicyID><BasePolicyID>{GUID}</BasePolicyID>
+  <PlatformID>{2E07F7E4-194C-4D20-B7C9-6F44A6C5A234}</PlatformID>
+  <Rules>
+    <Rule><Option>Enabled:UMCI</Option></Rule>
+    <Rule><Option>Enabled:Unsigned System Integrity Policy</Option></Rule>
+    <Rule><Option>Enabled:Advanced Boot Options Menu</Option></Rule>
+    <Rule><Option>Enabled:Boot Audit On Failure</Option></Rule>
+    <Rule><Option>Disabled:Script Enforcement</Option></Rule>
+    <Rule><Option>Enabled:Update Policy No Reboot</Option></Rule>
+  </Rules>
+  <EKUs />
+  <FileRules><Allow ID="ID_ALLOW_A_1" FileName="*" /><Allow ID="ID_ALLOW_A_2" FileName="*" /></FileRules>
+  <Signers><Signer ID="ID_SIGNER_PACT_UPDATE" Name="PactLock policy update"><CertRoot Type="TBS" Value="TBS" /></Signer></Signers>
+  <SigningScenarios>
+    <SigningScenario Value="131" ID="ID_SIGNINGSCENARIO_DRIVERS_1" FriendlyName="Drivers">
+      <ProductSigners><FileRulesRef><FileRuleRef RuleID="ID_ALLOW_A_1" /></FileRulesRef></ProductSigners>
+    </SigningScenario>
+    <SigningScenario Value="12" ID="ID_SIGNINGSCENARIO_WINDOWS" FriendlyName="Windows">
+      <ProductSigners><FileRulesRef><FileRuleRef RuleID="ID_ALLOW_A_2" /></FileRulesRef></ProductSigners>
+    </SigningScenario>
+  </SigningScenarios>
+  <UpdatePolicySigners><UpdatePolicySigner SignerId="ID_SIGNER_PACT_UPDATE" /></UpdatePolicySigners><CiSigners />
+  <HvciOptions>0</HvciOptions>
+  <Settings>
+    <Setting Provider="AllHostIds" Key="AllKeys" ValueName="EnterpriseDefinedClsId"><Value><Boolean>true</Boolean></Value></Setting>
+    <Setting Provider="PolicyInfo" Key="Information" ValueName="Name"><Value><String>PactLock League Recovery 2</String></Value></Setting>
+  </Settings>
+</SiPolicy>

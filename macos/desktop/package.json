@@ -1,0 +1,8 @@
+{
+  "name": "pactlock",
+  "productName": "PactLock",
+  "version": "0.7.0",
+  "description": "PactLock 本机应用锁与密钥代管",
+  "private": true,
+  "main": "main.cjs"
+}

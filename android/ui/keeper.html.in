@@ -1,0 +1,247 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="referrer" content="no-referrer">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; connect-src 'self' https://api.sloan-yang.com wss://api.sloan-yang.com; img-src data: blob:; media-src blob:; base-uri 'none'; form-action 'none'">
+<meta name="pact-desktop" content="">
+<meta name="pact-request" content="">
+<title>PactLock · 与朋友配对</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body hidden>
+<header>
+  <div class="bar">
+    <div class="brand">
+      <svg width="37" height="37" viewBox="0 0 40 40" aria-hidden="true">
+        <rect width="40" height="40" rx="12" fill="#10594e"/>
+        <g transform="rotate(-42 20 20)" stroke-width="3.6" fill="none">
+          <rect x="5.5" y="14" width="18" height="12" rx="6" stroke="#b8efa9"/>
+          <rect x="16.5" y="14" width="18" height="12" rx="6" stroke="white"/>
+        </g>
+      </svg>
+      <strong>PactLock</strong>
+    </div>
+    <nav id="modeTabs" aria-label="代管方式">
+      <button id="localTab" aria-pressed="false" hidden>锁本机</button>
+      <button id="remoteTab" aria-pressed="true">朋友设备</button>
+      <button id="offlineTab" aria-pressed="false">离线文件</button>
+    </nav>
+    <small id="desktopTag" hidden>Windows 本机请求</small>
+    <button id="starEntry" title="在 GitHub 上支持 PactLock" aria-haspopup="dialog" aria-label="Star · 支持独立开发者">
+      <svg width="17" height="17" viewBox="0 0 24 24" aria-hidden="true">
+        <path d="M12 2.4 15.5 8.6 22 9.6 17.2 14.6 18.4 21.4 12 18.2 5.6 21.4 6.8 14.6 2 9.6 8.5 8.6Z"
+          fill="#ffe5a1" stroke="#a96b0b" stroke-width="1.9" stroke-linejoin="round"/>
+      </svg>Star
+    </button>
+  </div>
+</header>
+<main>
+  <div class="hero">
+    <svg class="art" viewBox="0 0 520 174" preserveAspectRatio="xMaxYMax meet" aria-hidden="true">
+      <defs>
+        <radialGradient id="sky" cx=".69" cy=".56" r=".74"><stop stop-color="#80b799"/><stop offset=".59" stop-color="#357969"/><stop offset="1" stop-color="#103f3c"/></radialGradient>
+        <linearGradient id="fade"><stop stop-color="#103f3c"/><stop stop-color="#103f3c" offset="1" stop-opacity="0"/></linearGradient>
+        <path id="pine" d="M0 0l-4 12 2-1-5 10 3-1-6 10 9-1v5h2v-5l9 1-6-10 3 1-5-10 2 1Z"/>
+      </defs>
+      <path d="M0 0H520V174H0Z" fill="url(#sky)"/>
+      <circle cx="357" cy="79" r="88" fill="#ffe5a4" opacity=".09"/>
+      <circle cx="357" cy="79" r="68" fill="#fceab4" opacity=".14"/>
+      <circle cx="357" cy="79" r="47" fill="#ffdf9c"/>
+      <path d="M282 58Q291 54 297 55Q306 46 316 53Q328 53 336 58ZM368 75Q378 71 385 72Q395 64 406 71Q415 70 420 75Z" fill="#fff2cc" opacity=".45"/>
+      <path d="M240 42Q247 39 252 46Q257 38 265 38M269 29Q274 27 278 32Q280 27 286 26M280 47Q285 45 289 50Q292 45 297 45" stroke="#194f48" stroke-width="1.7" stroke-linejoin="round" fill="none"/>
+      <path d="M112 128L190 89 228 101 285 79 319 97 359 85 385 93 435 62 520 96V175H112Z" fill="#99c6a2"/>
+      <path d="M106 125Q154 76 188 90L221 104 257 101Q282 100 311 111L358 95 390 100Q433 81 520 77V175H106Z" fill="#74ab8f"/>
+      <path d="M160 125Q206 93 246 105T340 117Q370 107 415 109L520 89V175H160Z" fill="#4e9380"/>
+      <path d="M329 121Q391 122 350 129Q302 135 338 140C407 144 396 152 375 156Q339 161 355 174H242Q250 156 339 152C403 148 251 146 326 132Q387 122 329 121Z" fill="#b9d8a4"/>
+      <path d="M0 100Q119 74 202 116Q245 134 325 124C290 135 230 150 154 156L0 174Z" fill="#2c7969"/>
+      <path d="M415 107L419 72 434 72 438 105ZM431 107L436 81 445 81 448 104ZM405 107L408 86 416 86 417 104Z" fill="#195449"/>
+      <path d="M416 74L423 63 426 53 429 63 437 74ZM433 82L440 67 448 82ZM405 87L412 74 419 87ZM417 77H436V79H417ZM425 54V38H427V54Z" fill="#123f3a"/>
+      <path d="M426 38C434 34 440 42 448 37C442 44 435 40 426 45ZM422 82H424V88H422ZM430 82H432V88H430ZM440 87H442V91H440Z" fill="#f9c777"/>
+      <path d="M309 120Q363 124 409 105Q448 89 520 117V174H401Q411 157 385 147Q366 140 402 134Q380 126 309 120Z" fill="#39826c"/>
+      <path d="M337 137Q406 137 463 115L520 82V174H397Q442 150 337 137Z" fill="#246658"/>
+      <g fill="#185a4d"><use href="#pine" transform="translate(478 70) scale(1.65)"/><use href="#pine" transform="translate(498 60) scale(2)"/><use href="#pine" transform="translate(222 100)"/></g>
+      <path d="M0 97Q85 86 165 122Q205 142 314 143Q232 155 216 174H0Z" fill="#16574d"/>
+      <g fill="#0d413a">
+        <path d="M0 148Q89 122 166 143Q216 162 283 154Q239 164 238 175H0ZM368 174Q382 158 444 151Q477 150 520 124V175Z"/>
+        <use href="#pine" transform="translate(482 87) scale(1.7 2.1)"/><use href="#pine" transform="translate(508 46) scale(2.4 3.3)"/>
+        <use href="#pine" transform="translate(462 115) scale(1.3 1.35)"/><use href="#pine" transform="translate(187 79) scale(1.9 2.5)"/>
+        <use href="#pine" transform="translate(211 109) scale(1.48 1.74)"/>
+      </g>
+      <path d="M0 0H315V175H0Z" fill="url(#fade)"/>
+    </svg>
+    <div class="copy">
+      <span id="pairState" class="status">连接中</span>
+      <h1 id="heroTitle">保管朋友的密钥</h1>
+      <p id="heroText">私钥留在你的设备上，朋友只收到公钥和签名。</p>
+    </div>
+  </div>
+  <div id="androidLocal" hidden>
+    <div id="localNote" role="status" hidden></div>
+    <section id="phonePermissions" hidden>
+      <h2 id="phonePermissionTitle">允许本机拦截</h2>
+      <p>使用情况访问用来识别前台应用，悬浮窗用来在受限应用启动后显示锁定页。使用记录只在本机处理。</p>
+      <div class="actions">
+        <button id="phoneUsage">允许使用情况访问</button>
+        <button id="phoneOverlay">允许上层显示</button>
+        <button id="phoneRetry" hidden>恢复防护</button>
+      </div>
+    </section>
+    <section>
+      <div class="line"><h2>本机应用</h2><button id="choosePhoneApp" class="primary">选择应用</button></div>
+      <div id="phoneRecords" hidden><div id="phoneRows" aria-live="polite"></div></div>
+      <input type="file" id="phoneRelease" hidden>
+    </section>
+    <p class="phone-info">仅保护当前用户。需保持后台服务和两项权限开启。其他用户空间、改包或禁止悬浮窗的应用可能无法拦截。</p>
+    <dialog id="appDialog">
+      <div class="line"><h2>选择应用</h2><button id="closeAppDialog" class="plain">取消</button></div>
+      <input id="appFilter" type="search" aria-label="搜索应用" placeholder="应用名或包名" autocomplete="off">
+      <div id="phoneApps"></div>
+      <p id="noPhoneApps" hidden>未找到可锁定的第三方应用。系统组件与已选应用已排除。</p>
+    </dialog>
+  </div>
+  <div id="remote">
+    <div id="networkProblem" class="notice error" role="status" hidden></div>
+    <div id="pairNote" role="status" hidden></div>
+    <section id="ownerCard" hidden>
+      <h2 id="ownerTitle"></h2>
+      <p id="ownerText"></p>
+      <div class="actions">
+        <select id="friendSelect" aria-label="选择保管设备"></select>
+        <button class="primary" id="sendRequest">提交申请</button>
+        <button id="withdraw" class="plain" hidden>停止等待</button>
+        <button id="retryNative" hidden>重新交给本机</button>
+        <button id="macReturn" class="primary" hidden>返回本机</button>
+      </div>
+    </section>
+    <section id="inbox" hidden>
+      <h2 id="inboxTitle">待处理申请</h2>
+      <div id="inboxRows"></div>
+    </section>
+    <section id="managed" hidden>
+      <h2>我代管的程序</h2>
+      <div id="managedRows" aria-live="polite"></div>
+      <p id="managedHint">新版 Windows 收到许可后，需由对方在电脑上点「确认解锁」。更换设备或清除数据前，请备份密钥。</p>
+    </section>
+    <input type="file" id="custodyFile" hidden>
+    <section id="pairCard">
+      <div class="line">
+        <h2 id="pairTitle">添加朋友设备</h2>
+        <button class="plain" id="cancelPair" hidden>取消配对</button>
+      </div>
+      <p id="pairText">只需绑定一次。两人任选一方生成配对码，另一方输入或扫码。</p>
+      <div id="pairChoice">
+        <button id="createPair" class="primary">生成配对码</button>
+        <span class="separator">或</span>
+        <form id="joinForm">
+          <input id="joinCode" spellcheck="false" autocomplete="off" autocapitalize="characters" placeholder="XXXX XXXX XXXX" maxlength="30" aria-label="朋友的配对码" required>
+          <button id="join" type="submit">连接朋友</button>
+        </form>
+      </div>
+      <div id="scanTools" class="actions">
+        <button id="chooseQr" class="plain">从图片识别二维码</button>
+        <button id="scanQr" class="plain" hidden>相机扫码</button>
+        <input type="file" accept="image/png,image/jpeg,image/webp" id="qrFile" hidden>
+      </div>
+      <div id="invitation" hidden>
+        <canvas id="codeImage" aria-label="本次配对码的二维码"></canvas>
+        <div>
+          <output id="pairNumber"></output>
+          <small id="expires"></small>
+          <button id="copyNumber">复制配对码</button>
+        </div>
+      </div>
+      <div id="comparison" hidden>
+        <output id="fingerprint"></output>
+        <p id="peerState"></p>
+        <small id="confirmExpires"></small>
+        <div class="actions">
+          <input id="alias" placeholder="朋友或设备的备注（可选）" maxlength="32" aria-label="给设备添加备注">
+          <button id="approve" class="primary">指纹一致，确认绑定</button>
+        </div>
+      </div>
+    </section>
+    <section id="contacts" hidden>
+      <div class="line">
+        <h2>已绑定的设备</h2>
+        <button id="addDevice" class="plain">＋ 添加设备</button>
+      </div>
+      <div id="contactList"></div>
+    </section>
+    <div id="deviceInfo" class="line">
+      <small id="deviceId"></small>
+      <button id="notifications" class="plain" hidden>开启系统通知</button>
+    </div>
+    <section id="recent" hidden>
+      <details><summary>最近的申请</summary><div id="activity"></div></details>
+    </section>
+    <footer>配对码只使用一次。通过通话核对两端指纹后再确认。私钥仅由保管人保存，服务器只转发加密消息。退出后，未过期的消息会在下次打开时同步。</footer>
+    <dialog id="camera" aria-label="扫描配对二维码">
+      <h2>将配对二维码放入取景框</h2>
+      <video id="preview" playsinline muted></video>
+      <button id="stopCamera">关闭相机</button>
+    </dialog>
+    <dialog id="edit" aria-label="修改设备备注">
+      <h2>修改设备备注</h2>
+      <input id="newAlias" maxlength="32" placeholder="朋友或设备的备注" aria-label="新备注">
+      <div class="row"><button id="cancelEdit">取消</button><button class="primary" id="saveAlias">保存</button></div>
+    </dialog>
+  </div>
+  <div id="offline" hidden>
+    <section id="fileCard">
+      <div id="emptyFile">
+        <h2>打开本机文件</h2>
+        <p>选择朋友的锁定密钥，或查看已保存的回执和许可。</p>
+        <button class="pick" id="choose">＋　选择文件<small>.pkey　 /　 .receipt　 /　 .release</small></button>
+      </div>
+      <input type="file" hidden id="file">
+      <div id="item" hidden>
+        <div class="line">
+          <h2 id="title"></h2>
+          <button id="forget" class="plain">关闭文件</button>
+        </div>
+        <div class="line">
+          <small id="desc"></small>
+          <button id="save" class="plain">另存副本</button>
+        </div>
+        <div id="sign" hidden>
+          <p>回执允许朋友开始锁定。解锁许可允许朋友永久结束本次委托。</p>
+          <div class="row">
+            <button id="receipt" class="primary">保存保管回执</button>
+            <button id="release" class="warn">保存解锁许可</button>
+          </div>
+        </div>
+      </div>
+      <div role="status" id="note" hidden></div>
+    </section>
+    <footer>文件仅在本机处理。请保管好 .pkey 私钥，只将 .receipt 回执或 .release 许可交给朋友。</footer>
+  </div>
+</main>
+<dialog id="starPrompt" aria-labelledby="starPromptTitle">
+  <svg width="42" height="42" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" aria-hidden="true">
+    <path d="M12 21 3.6 12.7A5.7 5.7 0 0 1 12 5a5.7 5.7 0 0 1 8.4 7.7Z"/>
+    <path d="m12 5-3 3a2 2 0 0 0 2.8 2.8l1.4-1.4a2 2 0 0 1 2.8 0l3.5 3.5M14 13l2.5 2.5M11.5 15.5 14 18"/>
+  </svg>
+  <h2 id="starPromptTitle">给 PactLock 一颗 Star？</h2>
+  <p>PactLock 由我独立开发和维护。<br>每一颗 Star 都能让更多人发现它，也给我继续更新的动力。</p>
+  <button id="starProject">☆　去 GitHub Star</button>
+  <button id="starSkip" class="plain" autofocus>暂时跳过</button>
+</dialog>
+<dialog id="decision" aria-labelledby="decisionTitle" aria-describedby="decisionSubject decisionDetail">
+  <h2 id="decisionTitle"></h2>
+  <div id="decisionSubject"></div>
+  <p id="decisionDetail"></p>
+  <div class="row">
+    <button id="decline" autofocus>取消</button>
+    <button id="agree" class="primary"></button>
+  </div>
+</dialog>
+<script src="vendor/qr.min.js"></script>
+<script src="protocol.js"></script>
+<script src="device.js"></script>
+<script src="network.js"></script>
+<script src="ui.js"></script>
+<script src="qr.js"></script>
+<script src="local.js"></script>
+<script src="pairing.js"></script>
+</body></html>

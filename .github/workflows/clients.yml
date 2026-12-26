@@ -1,0 +1,154 @@
+name: Build clients
+on:
+  push:
+    branches: [main, feature/device-authorization, feature/friend-release-integrated]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  service:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: 'pip install --no-deps --only-binary=:all: --require-hashes -r server/requirements.txt'
+      - run: pip install -r server/requirements-test.txt
+      - run: npm ci --ignore-scripts && npm test
+      - name: Check Mac file modes with a restrictive umask
+        run: umask 077 && node --test tests/mac-locks.cjs
+      - run: npx playwright install --with-deps --only-shell chromium
+      - run: python server/tests/with_service.py python -m pytest server/tests -q
+      - run: python server/tests/with_service.py node tests/pairing.cjs
+      - run: python server/tests/with_service.py node tests/direct.cjs
+      - run: python server/tests/with_service.py node tests/fallback.cjs
+      - run: node tests/offline.cjs
+      - run: node tests/device.cjs
+      - run: node tests/android-asset.cjs
+  android:
+    if: startsWith(github.event.head_commit.message, '[windows]') == false
+    runs-on: ubuntu-latest
+    timeout-minutes: 24
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.9'
+      - run: node build.js && node tests/local-client.cjs --android && gradle -p android assembleDebug
+      - uses: actions/upload-artifact@v4
+        with:
+          name: PactLock-Android-debug
+          path: android/app/build/outputs/apk/debug/*.apk
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: 'python -m pip install --no-deps --only-binary=:all: --require-hashes -r server/requirements.txt'
+      - run: npm ci --ignore-scripts && npx playwright install --with-deps --only-shell chromium
+      - name: Run Android WebView custody and authorization on a disposable emulator
+        run: bash tests/android-emulator.sh
+  mac:
+    if: startsWith(github.event.head_commit.message, '[windows]') == false
+    # Build both slices before waiting for a hosted Intel runner.
+    runs-on: macos-26
+    timeout-minutes: 35
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+          cache-dependency-path: |
+            package-lock.json
+            macos/package-lock.json
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: "python3 -m pip install --only-binary=:all: --require-hashes -r macos/requirements.txt"
+      - run: npm ci --ignore-scripts && npm --prefix macos ci --ignore-scripts
+      - run: npm --prefix macos run package
+      - uses: actions/upload-artifact@v4
+        with:
+          name: PactLock-macOS-desktop
+          path: dist/PactLock-macOS.dmg
+          if-no-files-found: error
+      - run: 'python -m pip install --no-deps --only-binary=:all: --require-hashes -r server/requirements.txt'
+      - uses: actions/cache@v4
+        with:
+          path: ${{ runner.temp }}/pact-test-postgres-17.12
+          key: pact-pg-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('tests/mac-postgres.sh') }}
+      - name: Prepare the private test database
+        run: bash tests/mac-postgres.sh
+      - name: Mount the DMG, install a copy, eject and test on Apple silicon
+        env:
+          PACT_PREVIEW_DIR: ${{ runner.temp }}/pactlock-previews
+        run: python server/tests/with_service.py bash tests/macos-desktop.sh
+      - uses: actions/upload-artifact@v4
+        with:
+          name: PactLock-macOS-previews
+          path: ${{ runner.temp }}/pactlock-previews
+          if-no-files-found: error
+  mac-intel:
+    needs: mac
+    runs-on: macos-15-intel
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+      - run: npm ci --ignore-scripts && npm --prefix macos ci --ignore-scripts && node build.js
+      - uses: actions/download-artifact@v4
+        with:
+          name: PactLock-macOS-desktop
+          path: dist
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: 'python -m pip install --no-deps --only-binary=:all: --require-hashes -r server/requirements.txt'
+      - uses: actions/cache@v4
+        with:
+          path: ${{ runner.temp }}/pact-test-postgres-17.12
+          key: pact-pg-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('tests/mac-postgres.sh') }}
+      - name: Prepare the private test database
+        run: bash tests/mac-postgres.sh
+      - name: Test the same disk image on Intel
+        run: python server/tests/with_service.py bash tests/macos-desktop.sh
+  windows:
+    runs-on: windows-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+      - run: npm ci --ignore-scripts
+      - run: npm test
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: 'python -m pip install --no-deps --only-binary=:all: --require-hashes -r server/requirements.txt'
+      - run: python server/tests/with_service.py powershell -NoProfile -ExecutionPolicy Bypass -File tests/Windows.ps1
+        shell: powershell
+      - uses: actions/upload-artifact@v4
+        with:
+          name: PactLock-Windows
+          path: |
+            dist/PactLock.exe
+            dist/README*.md
+            dist/docs/
