@@ -50,7 +50,11 @@ try {
         Assert-Tray (!$canNotify.Invoke($app,$null)) 'active window does not duplicate request banners in the Windows notification area'
     }
     $items = $tray.ContextMenu.MenuItems
-    Assert-Tray ($items[0].Text -eq '显示主窗口' -and $items[2].Text -eq '退出 PactLock') 'tray provides show and quit actions'
+    $quit = $items[$items.Count - 1]
+    Assert-Tray ($items[1].Text -eq '分享使用统计') 'opt-in reporting is accessible in the tray'
+    $choice = $assembly.GetType('DeviceInbox').GetField('MetricsChoice',[Reflection.BindingFlags]'Static,NonPublic').GetValue($null)
+    Assert-Tray ($items[1].Checked -eq [IO.File]::Exists($choice)) 'reporting requires an explicit saved preference'
+    Assert-Tray ($items[0].Text -eq '显示主窗口' -and $quit.Text -eq '退出 PactLock') 'tray provides show and quit actions'
     $shell = [TrayCheck]::FindWindow('Shell_TrayWnd',$null) -ne [IntPtr]::Zero
     if ($shell) {
         $id = $tray.GetType().GetField('id',$flags).GetValue($tray)
@@ -75,11 +79,11 @@ try {
     }
     $busy = $appType.GetField('busy',$flags)
     $busy.SetValue($app,$true)
-    $items[2].PerformClick()
+    $quit.PerformClick()
     Assert-Tray ($window.IsVisible -and $tray.Visible) 'busy guard still blocks quit'
     $busy.SetValue($app,$false)
     if ($shell) { $window.Close() }
-    $items[2].PerformClick()
+    $quit.PerformClick()
     Assert-Tray (!$window.IsVisible -and $null -eq $field.GetValue($app)) 'explicit quit disposes the tray'
     if ($shell) { Assert-Tray (![TrayCheck]::Registered($handle,$id)) 'Explorer removed the icon on quit' }
     Assert-Tray (!(Test-Path -LiteralPath $store)) 'tray operations did not create records'
