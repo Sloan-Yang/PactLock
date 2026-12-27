@@ -4,6 +4,18 @@
 function androidOwner(box,mode) {
   const bridge=window.AndroidPact;
   if(typeof bridge?.locks!=='function')return null;
+  const share=$('shareUsage');
+  try{
+    share.checked=box.shareUsage=localStorage.getItem('shareUsage')==='1';
+    share.onchange=()=>{
+      box.shareUsage=share.checked;
+      try{localStorage.setItem('shareUsage',share.checked?'1':'0');}
+      catch{share.checked=box.shareUsage=false;info('偏好无法保存，统计已关闭。',true);}
+      if(box.shareUsage)void box.reportUsage();
+    };
+    show('usageOptions',true);
+    window.addEventListener('pact-lock-completed',()=>void box.reportUsage(true));
+  }catch{ /* Leave off when device preferences are unavailable. */ }
   const call=(op,id='',value='')=>{
     const data=JSON.parse(bridge.locks(op,id,value));
     if(data.error)throw Error(data.error);

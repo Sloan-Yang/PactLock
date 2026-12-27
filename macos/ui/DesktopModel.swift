@@ -20,6 +20,20 @@ enum Page { case local, friend }
     @Published var online = false
     @Published var startupError = ""
     @Published var copyStartupHint = ""
+    @Published private(set) var shareUsage = UserDefaults.standard.bool(forKey:"shareUsage")
+    private var nextReport = Date.distantPast
+    func changeUsage(_ enabled: Bool) {
+        if enabled && !confirm("分享使用统计？","允许 PactLock 通过现有设备连接上报系统、版本和锁定成功次数。不含应用名称、路径、消息或密钥，可随时关闭。","允许") { return }
+        shareUsage = enabled
+        UserDefaults.standard.set(enabled, forKey:"shareUsage")
+        if enabled { reportUsage() }
+    }
+    func reportUsage(locked: Bool = false) {
+        guard shareUsage, let api = client?.api, vaultWarning.isEmpty, locked || Date() >= nextReport,
+              let version = Bundle.main.object(forInfoDictionaryKey:"CFBundleShortVersionString") as? String else { return }
+        nextReport = Date().addingTimeInterval(86400)
+        Task { if shareUsage { try? await api.usage(version:version,locked:locked) } }
+    }
     private let copies = CopyObserver()
     private var registerAfterLock = false
     func enableCopyStartup() { registerAfterLock = true }
@@ -137,6 +151,7 @@ enum Page { case local, friend }
             let notices = try await client.synchronize()
             try await reload()
             online = true
+            reportUsage()
             status = connected ? "实时在线" : "自动同步中"
             if let notice = notices.last, lastFailure != notice { inform(notice) }
             lastFailure = notices.last?.contains("继续解锁") == true ? (notices.last ?? "") : ""

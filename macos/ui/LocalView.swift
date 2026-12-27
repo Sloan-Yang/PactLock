@@ -61,7 +61,7 @@ extension DesktopModel {
             if let source { try await client.importFile(record.id,file:source) }
             else { try await client.apply(record.id,release:release) }
             self.inform("「\(record.label)」" + (release ? "已解锁" : "已锁定"))
-            if !release { self.enableCopyStartup(); self.inviteStar() }
+            if !release { self.enableCopyStartup(); self.reportUsage(locked:true); self.inviteStar() }
         }
     }
 }

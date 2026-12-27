@@ -30,7 +30,7 @@ PactLock 会在选好目录后检查电脑条件。自动找到安装目录时�
 
 ![绿色已解锁状态及再次锁定入口](assets/unlocked.png)
 
-**从旧版升级时，请先从系统托盘退出旧版。** 用原 Windows 账户打开 [PactLock.exe](https://github.com/Sloan-Yang/PactLock/releases/download/v0.7.0/PactLock.exe)。保留本机记录、原配对和恢复包。已收到的许可仍有效。
+**从旧版升级时，请先从系统托盘退出旧版。** 用原 Windows 账户打开 [PactLock.exe](https://github.com/Sloan-Yang/PactLock/releases/download/v0.7.1/PactLock.exe)。保留本机记录、原配对和恢复包。已收到的许可仍有效。
 
 | 当前提示 | 下一步 |
 | --- | --- |
@@ -49,7 +49,7 @@ PactLock 会在选好目录后检查电脑条件。自动找到安装目录时�
 
 `.release` 记录保管人的同意。`.plrestore` 包含签发时就备好的 Windows 恢复策略和原策略，两份文件用途不同。保留已有的许可、配对和委托。不要改后缀或重新签发策略。
 
-1. 两台 Windows 都从系统托盘退出旧版，分别用原账户运行 [PactLock.exe](https://github.com/Sloan-Yang/PactLock/releases/download/v0.7.0/PactLock.exe)，保持联网，等待自动同步。
+1. 两台 Windows 都从系统托盘退出旧版，分别用原账户运行 [PactLock.exe](https://github.com/Sloan-Yang/PactLock/releases/download/v0.7.1/PactLock.exe)，保持联网，等待自动同步。
 2. 已有有效许可时，锁定端会向原保管设备自动补取配套恢复包。保管端需要保留原关联记录和恢复包。如果暂时离线，下次联网会重试，也可以点「重新请求」。
 3. 保管人想主动发回时，在「代管朋友程序」里核对设备和委托编号，点**「给朋友解锁」**。打开备份的 `.pkey` 也能识别原配对。对方已收到防护包但锁定核验中断时，同样可发送。
 4. 锁定端收齐并验签后，点**「确认解锁」**（旧版为「继续解锁」），再确认管理员提示。绿色「已解锁」表示可以启动游戏。管理员部署的策略仍需原部署管理员处理。
@@ -111,7 +111,7 @@ PactLock 给每份委托单独分配策略编号。微软从 Windows 10 1903 起
 
 如果旧版已显示「签名证书已就绪」，**保留原证书、配对、委托和 `.pkey`**。解决这个签发提示只需更新保管端。如需自动补取恢复包，请双方都更新至当前版本。
 
-1. 在保管电脑的系统托盘退出旧版，用**原 Windows 账户**运行 [PactLock.exe](https://github.com/Sloan-Yang/PactLock/releases/download/v0.7.0/PactLock.exe)。
+1. 在保管电脑的系统托盘退出旧版，用**原 Windows 账户**运行 [PactLock.exe](https://github.com/Sloan-Yang/PactLock/releases/download/v0.7.1/PactLock.exe)。
 2. 打开「代管朋友程序」，核对朋友和委托编号，点**「签发并回传」**。应用会复用这次委托的专用证书。若申请已过期，锁定端可点「重新申请签名」或「发送签名请求」。
 3. 确认签发后，应用在原账户加密保存恢复包并回传防护包。请从「…」中分别选择「备份密钥」和「备份恢复包」。仅测试签发时，锁定端收到包后停在「确认锁定」之前。
 

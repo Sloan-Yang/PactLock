@@ -28,7 +28,9 @@ sealed partial class App {
  // A local preference only. Failure to save it must never interrupt a lock,
  // and two open windows must not invite the same Windows user twice.
  void OfferStar(Pact pact,bool completedLock){
-   if(!completedLock||pact.IsTrial||StarVisible)return;
+   if(!completedLock||pact.IsTrial)return;
+   if(inbox!=null)inbox.ReportUsage(true);
+   if(StarVisible)return;
    try{
      Directory.CreateDirectory(Path.GetDirectoryName(starMarker));
      using(File.Open(starMarker,FileMode.CreateNew,FileAccess.Write,FileShare.None)){}

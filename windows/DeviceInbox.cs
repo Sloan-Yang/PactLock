@@ -49,7 +49,7 @@ sealed partial class DeviceInbox : IDisposable {
    return profile;
  }
  async Task<Map> Call(HttpClient http,DeviceProfile info,ECDsaCng signer,string action,CancellationToken token,object data=null,bool retry=true){
-   if(!new[]{"ticket","sync","send","register","claim","invite","confirm","cancel","unlink"}.Contains(action))
+   if(!new[]{"ticket","sync","send","register","claim","invite","confirm","cancel","unlink","usage"}.Contains(action))
      throw new InvalidOperationException();
    string path="/v2/"+action,body=data==null?"{}":DevicePackets.Json().Serialize(data);
    string time=DevicePackets.Now.ToString(System.Globalization.CultureInfo.InvariantCulture);
@@ -76,6 +76,32 @@ sealed partial class DeviceInbox : IDisposable {
      }
    }
  }
+ // The optional report uses its own HTTP client and signer. Never delay a
+ // mailbox operation, resend a lock after a timeout or include a pact ID.
+ internal static readonly string MetricsChoice=Path.Combine(
+    Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),"PactLock","Preferences","usage-opt-in");
+ DateTime nextReport;
+ internal void ReportUsage(bool locked){
+   if(!interactive||!File.Exists(MetricsChoice)||(!locked&&DateTime.UtcNow<nextReport))return;
+   nextReport=DateTime.UtcNow.AddHours(24);
+   Task.Run(async ()=>{
+     try{
+       var info=DeviceProfile.Load();
+       if(info==null||!info.enabled||!File.Exists(MetricsChoice))return;
+       var fields=new Dictionary<string,string>{
+         {"platform","windows"},{"version",typeof(DeviceInbox).Assembly.GetName().Version.ToString(3)}};
+       if(locked)fields["lock"]=Guid.NewGuid().ToString("N");
+       using(var client=new HttpClient(new HttpClientHandler{AllowAutoRedirect=false,UseCookies=false,UseProxy=info.server.StartsWith("https:")}))
+       using(var key=DevicePackets.Import(info.key))
+       using(var signer=new ECDsaCng(key)){
+         client.Timeout=TimeSpan.FromSeconds(5);
+         client.MaxResponseContentBufferSize=4096;
+         signer.HashAlgorithm=CngAlgorithm.Sha256;
+         await Call(client,info,signer,"usage",lifetime.Token,fields,false);
+       }
+     }catch(Exception){ /* Optional, best effort only. */ }
+   });
+ }
  async Task Check(HttpClient http,DeviceProfile info,ECDsaCng signer,CancellationToken token){
    int current=FriendUnlock.Revision;
    DateTime previous=DeviceVault.Changed;
@@ -95,6 +121,7 @@ sealed partial class DeviceInbox : IDisposable {
        });
        info=updated.me;
        ack.RemoveAll(x=>sent.Contains(x));
+       ReportUsage(false);
      }finally{operations.Release();}
    }else{
      result=await Call(http,info,signer,"sync",token,new{ack=ack.ToArray()});

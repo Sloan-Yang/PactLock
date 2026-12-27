@@ -102,6 +102,11 @@ struct MailAPI: Sendable {
         let result = try await post("cancel",["digest":digest],OK.self)
         try require(result.ok)
     }
+    func usage(version:String, locked:Bool) async throws {
+        var fields = ["platform":"macos","version":version]
+        if locked { fields["lock"] = UUID().uuidString.replacingOccurrences(of:"-",with:"").lowercased() }
+        _ = try await post("usage",fields,OK.self,retry:false)
+    }
     func sync(_ ack:[String]) async throws -> SyncBatch {
         let batch = try await post("sync",["ack":ack],SyncBatch.self)
         try require(batch.links.count <= 32 && batch.messages.count <= 32)

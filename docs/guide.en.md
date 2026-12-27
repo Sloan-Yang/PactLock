@@ -18,11 +18,11 @@ Before opening the app, read the [privacy policy](privacy.md) and [Code signing 
 
 | Device | Install | Role |
 | --- | --- | --- |
-| Windows 10 / 11 x64 | [Download the EXE](https://github.com/Sloan-Yang/PactLock/releases/download/v0.7.0/PactLock.exe). Keep it in a stable location and double-click it. | Lock an `.exe`, hold a key, or sign a dedicated Windows policy. |
-| macOS 13 or later | [Download the DMG](https://github.com/Sloan-Yang/PactLock/releases/download/v0.7.0/PactLock-macOS.dmg). Drag PactLock into Applications, eject the disk image and launch from Applications. | Lock a third-party `.app` you own or hold keys. One build supports Apple silicon and Intel. |
-| Android 9 or later | [Download the APK](https://github.com/Sloan-Yang/PactLock/releases/download/v0.7.0/PactLock-Android.apk) and install it on the phone. | Lock third-party apps on the phone, keep keys, approve or decline requests and work with files offline. |
+| Windows 10 / 11 x64 | [Download the EXE](https://github.com/Sloan-Yang/PactLock/releases/download/v0.7.1/PactLock.exe). Keep it in a stable location and double-click it. | Lock an `.exe`, hold a key, or sign a dedicated Windows policy. |
+| macOS 13 or later | [Download the DMG](https://github.com/Sloan-Yang/PactLock/releases/download/v0.7.1/PactLock-macOS.dmg). Drag PactLock into Applications, eject the disk image and launch from Applications. | Lock a third-party `.app` you own or hold keys. One build supports Apple silicon and Intel. |
+| Android 9 or later | [Download the APK](https://github.com/Sloan-Yang/PactLock/releases/download/v0.7.1/PactLock-Android.apk) and install it on the phone. | Lock third-party apps on the phone, keep keys, approve or decline requests and work with files offline. |
 
-The Windows app has no publisher signature. The Mac app is locally signed and has not been notarized by Apple. Check the [release checksums](https://github.com/Sloan-Yang/PactLock/releases/tag/v0.7.0). If macOS cannot verify the app, check its source and read [Apple's guidance](https://support.apple.com/en-us/102445). Stop if the system reports malware or a damaged file.
+The Windows app has no publisher signature. The Mac app is locally signed and has not been notarized by Apple. Check the [release checksums](https://github.com/Sloan-Yang/PactLock/releases/tag/v0.7.1). If macOS cannot verify the app, check its source and read [Apple's guidance](https://support.apple.com/en-us/102445). Stop if the system reports malware or a damaged file.
 
 > **League of Legends on the China servers**　Click the folder path on the game tab. Select the folder containing both Game and LeagueClient. Choose **使用普通防护** to let a friend help from a phone. Standard protection locks the six originals and the tray guard closes recognized copies and reinstalls after launch. For **启用高级防护** (signed WDAC), read the [protection and recovery guide](windows-wdac.en.md) first and use only an isolated, restorable test PC.
 

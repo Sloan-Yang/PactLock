@@ -45,6 +45,22 @@ sealed partial class App {
      if(tray.Icon==null){StopTray();return;}
      tray.ContextMenu=new Forms.ContextMenu();
      tray.ContextMenu.MenuItems.Add("显示主窗口",(s,e)=>ShowDesktop());
+     var usage=new Forms.MenuItem("分享使用统计"){Checked=System.IO.File.Exists(DeviceInbox.MetricsChoice)};
+     usage.Click+=(s,e)=>{
+       var file=DeviceInbox.MetricsChoice;
+       try{
+         if(System.IO.File.Exists(file))System.IO.File.Delete(file);
+         else{
+           if(Forms.MessageBox.Show("允许 PactLock 通过现有设备连接上报系统、版本和锁定成功次数吗？不含应用名称、路径、消息或密钥。可在此随时关闭。",
+              "分享使用统计",Forms.MessageBoxButtons.YesNo,Forms.MessageBoxIcon.Question,Forms.MessageBoxDefaultButton.Button2)!=Forms.DialogResult.Yes)return;
+           System.IO.Directory.CreateDirectory(System.IO.Path.GetDirectoryName(file));
+           System.IO.File.WriteAllText(file,"1");
+           if(inbox!=null)inbox.ReportUsage(false);
+         }
+       }catch(Exception){Forms.MessageBox.Show("无法保存偏好，请检查本机存储权限。","PactLock");}
+       usage.Checked=System.IO.File.Exists(file);
+     };
+     tray.ContextMenu.MenuItems.Add(usage);
      tray.ContextMenu.MenuItems.Add("-");
      tray.ContextMenu.MenuItems.Add("退出 PactLock",(s,e)=>QuitDesktop());
      tray.MouseClick+=(s,e)=>{if(e.Button==Forms.MouseButtons.Left)ShowDesktop();};

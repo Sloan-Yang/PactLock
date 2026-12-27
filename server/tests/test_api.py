@@ -242,3 +242,74 @@ async def test_rate_limit_is_database_backed(client):
         await d.call("claim",404,digest=sha(secrets.token_hex(16)))
     r = await client.post("/v2/claim", **d.prepare("claim", {"digest":sha("unused")}))
     assert r.status_code == 429 and 1 <= int(r.headers["retry-after"]) <= 60
+
+
+async def test_measurements_and_private_dashboard(client, postgres, api):
+    def code():
+        value = secrets.token_urlsafe(32)
+        with psycopg.connect(postgres) as db:
+            db.execute("INSERT INTO admin_access VALUES (%s,'login',now()+interval '1 minute')", (sha(value),))
+        return value
+
+    origin = {"Origin": api}
+    assert (await client.post("/admin/report", content="7", headers=origin)).status_code == 401
+    ticket = code()
+    assert (await client.post("/admin/login", content=ticket, headers={"Origin":"https://sloan-yang.com"})).status_code == 403
+    login = await client.post("/admin/login", content=ticket, headers=origin)
+    assert login.status_code == 200 and "HttpOnly" in login.headers["set-cookie"]
+    assert "Secure" in login.headers["set-cookie"] and "SameSite=strict" in login.headers["set-cookie"]
+    assert (await client.post("/admin/login", content=ticket, headers=origin)).status_code == 401
+    auth = {**origin, "Cookie":"__Host-pact-admin="+login.cookies["__Host-pact-admin"]}
+
+    async def stats():
+        response = await client.post("/admin/report", content="30", headers=auth)
+        assert response.status_code == 200 and "no-store" in response.headers["cache-control"]
+        return response.json()
+
+    before = await stats()
+    a, b = await devices(client)
+    await a.register()
+    link = await pair(a, b)
+    await a.call("unlink", link=link)
+    await a.sync()
+    await b.sync()
+    fields = dict(platform="windows", version="0.7.1", lock=secrets.token_hex(16))
+    await a.call("usage", 400, **fields, name="not-allowed")
+    await a.call("usage", 400, platform="windows", version="untrusted")
+    await a.call("usage", **fields)
+    await a.call("usage", **fields)
+    await b.call("usage", platform="macos", version="0.7.1")
+    web = {"Origin":"https://sloan-yang.com","Content-Type":"text/plain"}
+    page = dict(event="view", id=secrets.token_hex(16), visitor=secrets.token_hex(16), version="0.7.1")
+    send = lambda data, headers=web: client.post("/metrics/site",content=json.dumps(data),headers=headers)
+    assert (await send(page, origin)).status_code == 403
+    assert (await send({**page, "url":"bad"})).status_code == 400
+    assert (await send({**page,"id":secrets.token_hex(16)}, {**web, "DNT":"1"})).status_code == 204
+    for e in (page,page,dict(page,event="click",id=secrets.token_hex(16),platform="android"),
+              dict(event="qr",id=secrets.token_hex(16),version="0.7.1",platform="android")):
+        assert (await send(e)).status_code == 204
+    after = await stats()
+    for key, n in dict(registered=2,paired=2,pairs=1,active=2,cohort_paired=2,views=1,visitors=1,
+                       clickers=1,locks=1,first_locks=1).items():
+        assert sum(r[key] for r in after["rows"])-sum(r[key] for r in before["rows"]) == n
+    for kind, n in dict(click=1,qr=1,version=2,lock=1).items():
+        assert sum(r["hits"] for r in after["items"] if r["kind"] == kind) == n
+    for private in [a.id,b.id,fields["lock"],page["visitor"],ticket,link]:
+        assert private not in json.dumps(after)
+    assert (await client.post("/admin/logout",headers=auth)).status_code == 200
+    assert (await client.post("/admin/report",content="7",headers=auth)).status_code == 401
+
+
+async def test_day_seven_and_repeated_migration(client, postgres):
+    from pathlib import Path
+    a, b = await devices(client)
+    with psycopg.connect(postgres) as db:
+        db.execute("UPDATE devices SET created_at=now()-interval '7 days' WHERE id=%s", (a.id,))
+        db.execute("UPDATE devices SET created_at=now()-interval '6 days' WHERE id=%s", (b.id,))
+    await asyncio.gather(a.sync(), a.sync(), b.sync())
+    with psycopg.connect(postgres) as db:
+        sql = "SELECT sum(returned),sum(registered),sum(paired) FROM metric_days"
+        before = db.execute(sql).fetchone()
+        assert before[0] == 1
+        db.execute((Path(__file__).parents[1]/"pactlock"/"schema.sql").read_text())
+        assert db.execute(sql).fetchone() == before

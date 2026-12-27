@@ -65,3 +65,59 @@ CREATE TABLE IF NOT EXISTS rate_windows (
     epoch bigint NOT NULL, hits integer NOT NULL
 );
 INSERT INTO pact_schema(version) VALUES (1) ON CONFLICT DO NOTHING;
+
+-- Calendar-day counters use Asia/Shanghai, independent of the database timezone.
+-- Keep deduplication flags on the existing live device, not an activity log.
+ALTER TABLE devices ADD COLUMN IF NOT EXISTS synced_on date;
+ALTER TABLE devices ADD COLUMN IF NOT EXISTS ever_paired boolean NOT NULL DEFAULT false;
+ALTER TABLE devices ADD COLUMN IF NOT EXISTS ever_reported_lock boolean NOT NULL DEFAULT false;
+CREATE TABLE IF NOT EXISTS metric_days (
+    day date PRIMARY KEY,
+    registered bigint NOT NULL DEFAULT 0,
+    paired bigint NOT NULL DEFAULT 0,
+    pairs bigint NOT NULL DEFAULT 0,
+    active bigint NOT NULL DEFAULT 0,
+    returned bigint NOT NULL DEFAULT 0,
+    cohort_paired bigint NOT NULL DEFAULT 0,
+    first_locks bigint NOT NULL DEFAULT 0,
+    locks bigint NOT NULL DEFAULT 0,
+    views bigint NOT NULL DEFAULT 0,
+    visitors bigint NOT NULL DEFAULT 0,
+    clickers bigint NOT NULL DEFAULT 0
+);
+CREATE TABLE IF NOT EXISTS metric_breakdown (
+    day date NOT NULL, kind text NOT NULL, platform text NOT NULL, version text NOT NULL,
+    hits bigint NOT NULL DEFAULT 1, PRIMARY KEY(day,kind,platform,version)
+);
+CREATE TABLE IF NOT EXISTS metric_seen (
+    digest text PRIMARY KEY, day date NOT NULL
+);
+CREATE INDEX IF NOT EXISTS metric_seen_day ON metric_seen(day);
+CREATE TABLE IF NOT EXISTS admin_access (
+    digest text PRIMARY KEY, kind text NOT NULL CHECK(kind IN ('login','session')), expires timestamptz NOT NULL
+);
+-- Only the first installation imports surviving identities and confirmed bindings.
+DO $$
+BEGIN
+    INSERT INTO pact_schema(version) VALUES (2) ON CONFLICT DO NOTHING;
+    IF FOUND THEN
+        INSERT INTO metric_days(day,registered)
+          SELECT (created_at AT TIME ZONE 'Asia/Shanghai')::date,count(*) FROM devices GROUP BY 1;
+        INSERT INTO metric_days(day,pairs)
+          SELECT (active_at AT TIME ZONE 'Asia/Shanghai')::date,count(*) FROM bindings
+          WHERE active_at IS NOT NULL GROUP BY 1
+          ON CONFLICT(day) DO UPDATE SET pairs=excluded.pairs;
+        WITH first_pair AS (
+          SELECT id,min((active_at AT TIME ZONE 'Asia/Shanghai')::date) AS day FROM
+          (SELECT owner AS id,active_at FROM bindings UNION ALL SELECT guest,active_at FROM bindings) AS b
+          WHERE active_at IS NOT NULL GROUP BY id
+        ), marked AS (
+          UPDATE devices d SET ever_paired=true FROM first_pair f WHERE d.id=f.id RETURNING f.day
+        )
+        INSERT INTO metric_days(day,paired) SELECT day,count(*) FROM marked GROUP BY day
+          ON CONFLICT(day) DO UPDATE SET paired=excluded.paired;
+        INSERT INTO metric_days(day,cohort_paired)
+          SELECT (created_at AT TIME ZONE 'Asia/Shanghai')::date,count(*) FROM devices WHERE ever_paired GROUP BY 1
+          ON CONFLICT(day) DO UPDATE SET cohort_paired=excluded.cohort_paired;
+    END IF;
+END $$;

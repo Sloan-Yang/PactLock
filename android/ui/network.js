@@ -528,9 +528,19 @@ class PactMailbox {
     }
     return data.type;
   }
+  async reportUsage(locked=false){
+    try{
+      if(!this.shareUsage||!this.data?.enabled||(!locked&&Date.now()<this.nextReport))return;
+      this.nextReport=Date.now()+86400000;
+      const data={platform:'android',version:document.querySelector('meta[name="pact-version"]').content};
+      if(locked)data.lock=Array.from(crypto.getRandomValues(new Uint8Array(16)),x=>x.toString(16).padStart(2,'0')).join('');
+      await this.call('usage',data,false);
+    }catch{ /* No retry and no impact on custody. */ }
+  }
   async sync(){
     const ack=this.data.ack.slice(0,64);
     const {links,messages}=await this.call('sync',{ack});
+    void this.reportUsage();
     if(!Array.isArray(links)||!Array.isArray(messages)||links.length>32||messages.length>32)
       throw Error('服务器返回的列表无效。');
     const alerts=[];

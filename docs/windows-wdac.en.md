@@ -30,7 +30,7 @@ The deployment and recovery steps below apply to **signed protection**.
 
 ![Verified access and the option to start a new lock](assets/unlocked.png)
 
-**Upgrading an existing lock.** Quit the old tray app and open [PactLock.exe](https://github.com/Sloan-Yang/PactLock/releases/download/v0.7.0/PactLock.exe) under the original Windows account. Keep the records, pairing and recovery package. An existing approval is still valid.
+**Upgrading an existing lock.** Quit the old tray app and open [PactLock.exe](https://github.com/Sloan-Yang/PactLock/releases/download/v0.7.1/PactLock.exe) under the original Windows account. Keep the records, pairing and recovery package. An existing approval is still valid.
 
 | Status | Next step |
 | --- | --- |
@@ -49,7 +49,7 @@ The deployment and recovery steps below apply to **signed protection**.
 
 The `.release` records the holder’s consent. The `.plrestore` contains the signed recovery policy and the original policy prepared at signing. Keep both files and the existing pairing. Renaming an approval cannot provide the missing policy.
 
-1. Quit older versions from the system tray on both PCs. Open [PactLock.exe](https://github.com/Sloan-Yang/PactLock/releases/download/v0.7.0/PactLock.exe) with the original Windows accounts and stay online for automatic sync.
+1. Quit older versions from the system tray on both PCs. Open [PactLock.exe](https://github.com/Sloan-Yang/PactLock/releases/download/v0.7.1/PactLock.exe) with the original Windows accounts and stay online for automatic sync.
 2. A valid approval lets the owner retrieve the linked archive from the original holder automatically. The holder must still have the archive and the original association. Reconnect to retry, or select **重新请求**.
 3. To send directly, the holder checks the contact and delegation in **代管朋友程序** and selects **给朋友解锁**. Opening the original backup key also recognizes the paired contact. A lock interrupted after guard delivery supports this path.
 4. Once both items are verified, select **确认解锁** (**继续解锁** in earlier versions) and confirm the Windows prompt. Green **已解锁** means you can play. Managed deployments still require the original administrator.
@@ -104,7 +104,7 @@ Your friend needs a separate Windows 10 or 11 x64 PC (including Home), .NET Fram
 
 If the previous version says **签名证书已就绪** (certificate ready), **keep the certificate, pairing, request and original `.pkey`**. Upgrading the signing PC alone resolves that prompt. Update both PCs to the current release to request recovery files automatically.
 
-1. On the signing PC, exit the old app from the system tray. Run [PactLock.exe](https://github.com/Sloan-Yang/PactLock/releases/download/v0.7.0/PactLock.exe) under **the same Windows account**.
+1. On the signing PC, exit the old app from the system tray. Run [PactLock.exe](https://github.com/Sloan-Yang/PactLock/releases/download/v0.7.1/PactLock.exe) under **the same Windows account**.
 2. In **代管朋友程序**, verify the friend and request ID, then select **签发并回传** (sign and return). PactLock reuses the dedicated certificate for that request. For an expired request, the owner can select **重新申请签名** or **发送签名请求**.
 3. Confirm signing. PactLock saves the encrypted recovery package under your Windows account and returns the lock package. Use **… → 备份密钥** and **备份恢复包** to keep independent backups. For a signing test, stop before **确认锁定** on the target.
 

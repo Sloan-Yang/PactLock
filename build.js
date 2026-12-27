@@ -17,6 +17,7 @@ function script(name){
 function sources(){
   const scripts=[];
   const markup=read('keeper.html.in')
+    .replace('PACT_CLIENT_VERSION',require('./package.json').version)
     .replace(/<link rel="stylesheet" href="([\w-]+\.css)">/g,(_,name)=>'<style>\n'+read(name)+'\n</style>')
     .replace(/<script src="([\w./-]+\.js)"><\/script>/g,(_,name)=>{scripts.push(script(name));return '';});
   return {markup,scripts};

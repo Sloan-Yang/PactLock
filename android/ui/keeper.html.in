@@ -4,6 +4,7 @@
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="referrer" content="no-referrer">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; connect-src 'self' https://api.sloan-yang.com wss://api.sloan-yang.com; img-src data: blob:; media-src blob:; base-uri 'none'; form-action 'none'">
+<meta name="pact-version" content="PACT_CLIENT_VERSION">
 <meta name="pact-desktop" content="">
 <meta name="pact-request" content="">
 <title>PactLock · 与朋友配对</title>
@@ -175,6 +176,10 @@
     <section id="recent" hidden>
       <details><summary>最近的申请</summary><div id="activity"></div></details>
     </section>
+    <footer id="usageOptions" hidden>
+      <label><input type="checkbox" id="shareUsage" style="width:auto"> 分享使用统计（可选）</label>
+      <div>通过现有设备连接上报系统、版本和锁定成功次数。不含应用名称、消息或密钥，可随时关闭。</div>
+    </footer>
     <footer>配对码只使用一次。通过通话核对两端指纹后再确认。私钥仅由保管人保存，服务器只转发加密消息。退出后，未过期的消息会在下次打开时同步。</footer>
     <dialog id="camera" aria-label="扫描配对二维码">
       <h2>将配对二维码放入取景框</h2>

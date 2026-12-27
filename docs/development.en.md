@@ -98,6 +98,6 @@ python server/tests/with_service.py node tests/fallback.cjs
 
 ## Optional release and network checks
 
-- **DMG download.** Run `node tests/mac-download.cjs v0.7.0 --download` to check both download links, the disk image format and the release SHA-256. Substitute the current release tag. Omit `--download` to check links only.
+- **DMG download.** Run `node tests/mac-download.cjs v0.7.1 --download` to check both download links, the disk image format and the release SHA-256. Substitute the current release tag. Omit `--download` to check links only.
 - **Local packet loss.** Run `python3 tests/tunnel-loss.py` as an unprivileged Linux user with user namespaces, `unshare`, `ip` and `tc netem` available. The isolated network test drops traffic on one, four and eight loopback connections to exercise reconnection and shutdown. It needs no tunnel credentials.
 - **Public service.** Only run this with permission to send synthetic messages to production. With Node.js 22 and Playwright, run `node build.js` followed by `node tests/public-session.cjs --public 120`. The final argument is the delay before requesting approval, from 60 to 7200 seconds. Set `PACT_BROWSER` to override the browser path. Two temporary profiles exercise QR pairing, receipt verification, denial, approval and unpairing. The test reports connections and syncs. The service's retention rules apply to the test registrations.

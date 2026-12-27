@@ -5,11 +5,15 @@ import logging
 import os
 from pathlib import Path
 import re
+import secrets
 import time
 
 from fastapi import FastAPI, HTTPException, Request, WebSocket, WebSocketDisconnect
 from fastapi.middleware.cors import CORSMiddleware
-from fastapi.responses import JSONResponse
+from fastapi.encoders import jsonable_encoder
+from fastapi.responses import FileResponse, JSONResponse, Response
+
+from . import metrics
 import psycopg
 from psycopg.rows import dict_row
 from psycopg_pool import AsyncConnectionPool, PoolTimeout
@@ -141,6 +145,15 @@ async def health():
     return JSONResponse({"service": "pactlock", "protocol": 2}, headers={"Cache-Control": "no-store"})
 
 
+async def read_body(request, maximum):
+    raw = bytearray()
+    async for chunk in request.stream():
+        if len(chunk) + len(raw) > maximum:
+            raise HTTPException(413, "body_too_large")
+        raw.extend(chunk)
+    return bytes(raw)
+
+
 @app.post("/v2/{action}")
 async def command(action: str, request: Request):
     if action not in ROUTES or request.url.query:
@@ -149,11 +162,7 @@ async def command(action: str, request: Request):
         raise HTTPException(403, "invalid_origin")
     if request.headers.get("content-type", "").split(";")[0].strip().lower() != "application/json":
         raise HTTPException(415, "json_required")
-    raw = bytearray()
-    async for chunk in request.stream():
-        if len(chunk) + len(raw) > MAX_BODY:
-            raise HTTPException(413, "body_too_large")
-        raw.extend(chunk)
+    raw = await read_body(request, MAX_BODY)
     source = client_ip(request)
     async with app.state.pool.connection() as db:
         await limit(db, "ip:" + source, 1200)
@@ -200,3 +209,90 @@ async def events(ws: WebSocket):
         await ws.close(4408)
     except (WebSocketDisconnect, RuntimeError):
         pass
+
+
+@app.post("/metrics/site")
+async def website(request: Request):
+    origin = request.headers.get("origin", "")
+    if origin != ALLOWED[0] or request.url.query:
+        raise HTTPException(403, "invalid_origin")
+    if request.headers.get("content-type", "").split(";")[0] != "text/plain":
+        raise HTTPException(415, "text_required")
+    if request.headers.get("dnt") == "1" or request.headers.get("sec-gpc") == "1":
+        return Response(status_code=204)
+    raw = await read_body(request, 384)
+    async with app.state.pool.connection() as db:
+        await limit(db, "web:" + client_ip(request), 180)
+        try:
+            data = metrics.Visit.model_validate_json(raw)
+        except ValidationError:
+            raise HTTPException(400, "invalid_event") from None
+        if ((data.event == "view") != (data.platform is None)
+                or (data.event in ("view", "click")) != (data.visitor is not None)
+                or (data.event == "qr" and data.platform != "android")):
+            raise HTTPException(400, "invalid_event")
+        async with db.transaction():
+            await metrics.visit(db, data)
+    return Response(status_code=204)
+
+
+ADMIN_COOKIE = "__Host-pact-admin"
+PRIVATE = {"Cache-Control": "private, no-store", "Referrer-Policy": "no-referrer",
+           "X-Content-Type-Options": "nosniff", "X-Frame-Options": "DENY", "X-Robots-Tag": "noindex",
+           "Content-Security-Policy": "default-src 'self'; frame-ancestors 'none'; object-src 'none'; "
+                                      "base-uri 'none'; form-action 'self'; connect-src 'self' https://api.github.com"}
+
+
+@app.get("/admin")
+async def dashboard():
+    return FileResponse(Path(__file__).with_name("dashboard.html"), headers=PRIVATE)
+
+
+@app.get("/admin/{asset}")
+async def resources(asset: str):
+    if asset not in ("dashboard.js", "dashboard.css"):
+        raise HTTPException(404)
+    return FileResponse(Path(__file__).with_name(asset), headers=PRIVATE)
+
+
+@app.post("/admin/{action}")
+async def admin(action: str, request: Request):
+    # Production uses a reverse tunnel, so don't infer the public scheme from the ASGI scope.
+    origin = request.headers.get("origin", "")
+    local = (os.getenv("PACT_CLOUDFLARED") != "1" and re.fullmatch(LOOPBACK, origin)
+             and origin == "http://" + request.headers.get("host", ""))
+    if (origin != "https://api.sloan-yang.com" and not local) or request.url.query:
+        raise HTTPException(403, "invalid_origin")
+    if action not in ("login", "logout", "report"):
+        raise HTTPException(404)
+    raw = await read_body(request, 64)
+    result = JSONResponse({"ok": True}, headers=PRIVATE)
+    async with app.state.pool.connection() as db:
+        await limit(db, "admin:" + action + ":" + client_ip(request), 10 if action == "login" else 60)
+        if action == "login":
+            if not re.fullmatch(rb"[a-zA-Z0-9_-]{43}", raw):
+                raise HTTPException(401, "invalid_code")
+            token = secrets.token_urlsafe(32)
+            async with db.transaction():
+                used = await db.execute("""DELETE FROM admin_access WHERE kind='login'
+                    AND digest=%s AND expires>now()""", (digest(raw),))
+                if not used.rowcount:
+                    raise HTTPException(401, "invalid_code")
+                await db.execute("""INSERT INTO admin_access VALUES (%s,'session',now()+interval '7 days')""",
+                                 (digest(token.encode()),))
+            result.set_cookie(ADMIN_COOKIE, token, max_age=604800, secure=True, httponly=True, samesite="strict")
+            return result
+        key = digest(request.cookies.get(ADMIN_COOKIE, "").encode())
+        if action == "logout":
+            await db.execute("DELETE FROM admin_access WHERE kind='session' AND digest=%s", (key,))
+            result.delete_cookie(ADMIN_COOKIE, secure=True, httponly=True, samesite="strict")
+            return result
+        if not await one(db, """SELECT 1 FROM admin_access WHERE digest=%s AND kind='session'
+                                 AND expires>now()""", (key,)):
+            raise HTTPException(401, "login_required")
+        if raw not in (b"7", b"30", b"90"):
+            raise HTTPException(400, "invalid_range")
+        async with db.transaction():
+            await db.execute("SET TRANSACTION ISOLATION LEVEL REPEATABLE READ READ ONLY")
+            data = await metrics.report(db, int(raw))
+        return JSONResponse(jsonable_encoder(data), headers=PRIVATE)

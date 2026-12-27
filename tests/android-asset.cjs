@@ -71,6 +71,43 @@ const opts=process.env.PACT_BROWSER?{executablePath:process.env.PACT_BROWSER}:pr
     }));
     assert.equal(backup.name,'Pact-a2a2a2a2.pkey');
     assert.equal(backup.hash,previous.hash);
+    // Exercise the usage hook in an isolated copy of the WebView code.
+    // A lock event never shares a pact ID or data about the selected app.
+    const sandbox=await context.newPage();
+    sandbox.setDefaultTimeout(5000);
+    await sandbox.addInitScript(()=>{
+      window.AndroidPact={savePaired(){},enableNotifications(){},notice(){},
+        locks(){return JSON.stringify({rows:[]});}};
+    });
+    const reports=[];
+    await sandbox.route('**/v2/usage',async r=>{
+      if(r.request().method()==='POST')reports.push(r.request().postDataJSON());
+      await r.fulfill({json:{ok:true},headers:{
+        'Access-Control-Allow-Origin':home,'Access-Control-Allow-Headers':'*','Access-Control-Allow-Methods':'POST'
+      }});
+    });
+    await sandbox.goto(home+'/keeper.html');
+    await sandbox.waitForFunction(()=>document.querySelector('#deviceId')?.textContent);
+    const choice=sandbox.locator('#shareUsage');
+    assert.equal(await choice.isChecked(),false);
+    const completed=()=>sandbox.evaluate(()=>window.dispatchEvent(new Event('pact-lock-completed')));
+    await completed();
+    await sandbox.waitForTimeout(80);
+    assert.equal(reports.length,0);
+    async function next(action){
+      const ready=sandbox.waitForRequest(r=>r.method()==='POST'&&r.url().endsWith('/v2/usage'));
+      await action();await ready;
+    }
+    await next(()=>choice.check());
+    await next(completed);
+    await choice.uncheck();await completed();await sandbox.waitForTimeout(100);
+    assert.equal(reports.length,2);
+    const version=require('../package.json').version;
+    assert.deepEqual(reports[0],{platform:'android',version});
+    assert.match(reports[1].lock,/^[a-f0-9]{32}$/);
+    assert.deepEqual(reports[1],{platform:'android',version,lock:reports[1].lock});
+    await sandbox.close();
+    console.log('PASS Android usage requires opt-in and respects revocation');
     await page.click('#offlineTab');
     assert.ok(await page.isVisible('#offline'));
     assert.deepEqual(errors,[]);

@@ -191,7 +191,10 @@ public final class MainActivity extends Activity {
                               "PactLock 会在本机检查前台应用，在这个应用启动后显示锁定页。卸载重装后仍按包名和签名匹配。请保持使用情况访问、悬浮窗和后台防护开启。"))
                             .setNegativeButton("取消",null).setPositiveButton(release?"确认解锁":"确认锁定",(dialog,index)->{
                                 if(!localPage()||!foreground)return;
-                                try{local.complete(id,release);}
+                                try{
+                                    local.complete(id,release);
+                                    if(!release&&localPage())web.evaluateJavascript("window.dispatchEvent(new Event('pact-lock-completed'))",null);
+                                }
                                 catch(Exception error){toast("操作未完成，请核对授权和应用状态。");}
                                 signalLocal();
                                 if(web!=null)web.postDelayed(MainActivity.this::signalLocal,850);

@@ -5,6 +5,7 @@ import time
 from fastapi import HTTPException
 from psycopg.types.json import Jsonb
 
+from . import metrics
 from .protocol import (
     Binding, Confirm, Envelope, Invitation, Model, Register, Sync, check_point,
     confirmation, decode, device_id, digest, envelope_text, http_text, verify,
@@ -19,6 +20,7 @@ ROUTES = {
     "confirm": (Confirm, 30),
     "unlink": (Binding, 20),
     "sync": (Sync, 120),
+    "usage": (metrics.Usage, 12),
     "send": (Envelope, 60),
     "ticket": (Model, 20),
     "pending": (Model, 120),
@@ -62,10 +64,12 @@ async def authenticate(db, action, headers, body, model):
     # Persist replay protection even if the subsequent action fails or rolls back.
     async with db.transaction():
         if action == "register":
-            await db.execute("""
+            created = await db.execute("""
                 INSERT INTO devices (id, signing, agreement) VALUES (%s, %s, %s)
                 ON CONFLICT (id) DO NOTHING
                 """, (me, model.signing, model.agreement))
+            if created.rowcount:
+                await metrics.observe(db, "registered", me)
         inserted = await db.execute("""
             INSERT INTO nonces(device, nonce) VALUES (%s,%s) ON CONFLICT DO NOTHING
             """, (me, nonce))
@@ -207,11 +211,18 @@ async def act(db, action, me, key, data):
                   active_at=CASE WHEN %s THEN now() END WHERE id=%s
                 """, (link["owner_proof"], link["guest_proof"],
                       bool(link["owner_proof"] and link["guest_proof"]), link["id"]))
+            if link["owner_proof"] and link["guest_proof"]:
+                await metrics.observe(db, "paired", me, peer)
         return {"ok": True}, [me, peer]
     if action == "send":
         return await send(db, me, key, data)
     if action == "sync":
-        return await sync(db, me, data)
+        result = await sync(db, me, data)
+        await metrics.observe(db, "sync", me)
+        return result
+    if action == "usage":
+        await metrics.usage(db, me, data)
+        return {"ok": True}, []
     if action == "pending":
         # The foreground desktop can notify while its web view is closed.
         # No ciphertext or custody metadata is returned and nothing is acknowledged.
@@ -231,6 +242,8 @@ async def act(db, action, me, key, data):
 
 async def cleanup(db):
     for stmt in (
+        "DELETE FROM metric_seen WHERE day < (now() AT TIME ZONE 'Asia/Shanghai')::date",
+        "DELETE FROM admin_access WHERE expires<=now()",
         "DELETE FROM nonces WHERE expires<=now()",
         "DELETE FROM invites WHERE expires<=now()",
         "DELETE FROM socket_tickets WHERE expires<=now()",

@@ -57,6 +57,7 @@ private struct StatusActions: View {
         Button("显示主窗口") { show(model.page) }
         Button(model.pending == 0 ? "代管朋友程序" : "处理 \(model.pending) 条申请") { show(.friend) }
         Divider()
+        Toggle("分享使用统计", isOn:Binding(get:{ model.shareUsage }, set:{ model.changeUsage($0) }))
         Button("退出 PactLock") { NSApp.terminate(nil) }.keyboardShortcut("q")
     }
 }

@@ -18,9 +18,9 @@ using ShapePath=System.Windows.Shapes.Path;
 [assembly:System.Reflection.AssemblyTitle("PactLock")]
 [assembly:System.Reflection.AssemblyProduct("PactLock")]
 [assembly:System.Reflection.AssemblyDescription("由朋友保管密钥的应用锁")]
-[assembly:System.Reflection.AssemblyVersion("0.7.0.0")]
-[assembly:System.Reflection.AssemblyFileVersion("0.7.0.23")]
-[assembly:System.Reflection.AssemblyInformationalVersion("0.7.0")]
+[assembly:System.Reflection.AssemblyVersion("0.7.1.0")]
+[assembly:System.Reflection.AssemblyFileVersion("0.7.1.24")]
+[assembly:System.Reflection.AssemblyInformationalVersion("0.7.1")]
 
 sealed partial class App : Forms.IWin32Window {
  readonly Dictionary<string,Target> holds=new Dictionary<string,Target>();

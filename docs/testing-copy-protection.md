@@ -1,6 +1,6 @@
 # PactLock · 副本与重装防护验收
 
-[下载正式版](https://github.com/Sloan-Yang/PactLock/releases/tag/v0.7.0) · [使用指南](guide.md)
+[下载正式版](https://github.com/Sloan-Yang/PactLock/releases/tag/v0.7.1) · [使用指南](guide.md)
 
 请使用无重要数据的测试应用，先保存工作。不要在有日常使用需求的电脑上试验固件更改或签名 WDAC。
 

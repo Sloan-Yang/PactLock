@@ -98,6 +98,6 @@ python server/tests/with_service.py node tests/fallback.cjs
 
 ## 发布与网络复测
 
-- **下载检查** 用 `node tests/mac-download.cjs v0.7.0 --download` 验证官网的两个下载入口、DMG 格式与 SHA-256。发布新版本时替换标签。省去 `--download` 只检查链接。
+- **下载检查** 用 `node tests/mac-download.cjs v0.7.1 --download` 验证官网的两个下载入口、DMG 格式与 SHA-256。发布新版本时替换标签。省去 `--download` 只检查链接。
 - **本地丢包模拟** 在支持非特权用户命名空间、`unshare`、`ip` 和 `tc netem` 的 Linux 上以普通用户运行 `python3 tests/tunnel-loss.py`。脚本在隔离网络中依次让一条、四条和八条回环连接丢包，检查重连与退出，不需要隧道令牌。
 - **公网联调** 仅在获准向正式服务发送合成消息时使用。先执行 `node build.js`，再用 Node.js 22 和 Playwright 运行 `node tests/public-session.cjs --public 120`。末尾数字是发起申请前的秒数，范围 60 到 7200。可用 `PACT_BROWSER` 指定浏览器。测试使用两个临时资料，检查扫码、回执、拒绝、批准和解绑，并报告连接与同步次数。测试设备登记按服务端保留规则清理。

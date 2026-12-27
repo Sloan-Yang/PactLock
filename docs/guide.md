@@ -16,11 +16,11 @@
 
 | 设备 | 下载和安装 | 能做什么 |
 | --- | --- | --- |
-| Windows 10 / 11 x64 | [下载 EXE](https://github.com/Sloan-Yang/PactLock/releases/download/v0.7.0/PactLock.exe)，放到固定位置，双击打开。 | 锁本机 `.exe`，帮朋友保管，或签发专用整机策略。 |
-| macOS 13 及以上 | [下载 DMG](https://github.com/Sloan-Yang/PactLock/releases/download/v0.7.0/PactLock-macOS.dmg)，拖进「应用程序」，弹出映像，再从「应用程序」启动。 | 锁自己的第三方 `.app` 或帮朋友保管。Apple 芯片和 Intel 共用一份安装包。 |
-| Android 9 及以上 | [下载 APK](https://github.com/Sloan-Yang/PactLock/releases/download/v0.7.0/PactLock-Android.apk)，在手机上安装。 | 锁定手机上的第三方应用、保管密钥、批准或拒绝解锁、处理离线文件。 |
+| Windows 10 / 11 x64 | [下载 EXE](https://github.com/Sloan-Yang/PactLock/releases/download/v0.7.1/PactLock.exe)，放到固定位置，双击打开。 | 锁本机 `.exe`，帮朋友保管，或签发专用整机策略。 |
+| macOS 13 及以上 | [下载 DMG](https://github.com/Sloan-Yang/PactLock/releases/download/v0.7.1/PactLock-macOS.dmg)，拖进「应用程序」，弹出映像，再从「应用程序」启动。 | 锁自己的第三方 `.app` 或帮朋友保管。Apple 芯片和 Intel 共用一份安装包。 |
+| Android 9 及以上 | [下载 APK](https://github.com/Sloan-Yang/PactLock/releases/download/v0.7.1/PactLock-Android.apk)，在手机上安装。 | 锁定手机上的第三方应用、保管密钥、批准或拒绝解锁、处理离线文件。 |
 
-Windows 版没有发布者签名，Mac 版只有本地签名，尚未经过 Apple 公证。请从官方入口下载并核对[发布页校验值](https://github.com/Sloan-Yang/PactLock/releases/tag/v0.7.0)。Mac 提示「Apple 无法验证」时，请先核对来源，参阅 [Apple 的打开说明](https://support.apple.com/zh-cn/102445)。如果系统明确报告恶意软件或文件已损坏，请停止使用该副本。
+Windows 版没有发布者签名，Mac 版只有本地签名，尚未经过 Apple 公证。请从官方入口下载并核对[发布页校验值](https://github.com/Sloan-Yang/PactLock/releases/tag/v0.7.1)。Mac 提示「Apple 无法验证」时，请先核对来源，参阅 [Apple 的打开说明](https://support.apple.com/zh-cn/102445)。如果系统明确报告恶意软件或文件已损坏，请停止使用该副本。
 
 > **国服英雄联盟**　先点游戏页的文件夹路径，选择同时包含 Game 和 LeagueClient 的安装目录。朋友用手机代管时，请选「使用普通防护」。普通防护会限制 6 个原件，并在托盘防护运行时关闭可识别的副本和重装版本。选择「启用高级防护」（签名 WDAC）前请阅读[防护与恢复指南](windows-wdac.md)，仅在可还原的隔离测试机上试用。
 
