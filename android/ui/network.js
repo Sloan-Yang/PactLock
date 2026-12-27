@@ -618,7 +618,7 @@ class PactMailbox {
   async subscribe(){
     if(this.socket||this.stopped||this.nextSocket>Date.now())return;
     const {ticket}=await this.call('ticket');
-    if(this.stopped||!/^[A-Za-z0-9_-]{43}$/.test(ticket))return;
+    if(this.stopped||navigator.onLine===false||!/^[A-Za-z0-9_-]{43}$/.test(ticket))return;
     const socket=new WebSocket(this.endpoint.replace(/^http/,'ws')+'/v2/events');
     this.socket=socket;
     this.readyTimer=setTimeout(()=>socket.close(),10000);
@@ -660,7 +660,11 @@ class PactMailbox {
         if(!this.data.enabled||navigator.onLine===false)return;
         await this.check();
         await this.sync();
+        // Going offline can race with a completed fetch and a pending local
+        // write. Never let the old poll clear the offline banner or resend.
+        if(navigator.onLine===false)return this.offline();
         await this.flush();
+        if(navigator.onLine===false)return this.offline();
         if(!this.live)this.connection='定时同步';
         this.problem=this.data.outbox.some(p=>!this.canSend(p))?this.error({code:'mailbox_full'}):'';
         this.paint();
@@ -673,6 +677,7 @@ class PactMailbox {
       },e=>{
         this.pulling=false;
         if(this.stopped)return;
+        if(navigator.onLine===false)return this.offline();
         this.failed(e);this.again=false;this.wake(e.code==='rate_limited'?61000:this.delay());
       });
     },delay);

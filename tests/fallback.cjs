@@ -10,6 +10,27 @@ assert.ok(!process.argv.includes('--public'),'Run the fallback test against the 
 const wire=require('../android/ui/protocol');
 const {setup,service,openMock,observe,bind,send,downloadKey,select,delivered,errors}=require('./pairing.cjs');
 
+// Complete a stale poll after the WebView has already delivered 'offline'.
+async function stalePoll(){
+  const navigator={onLine:true};
+  const Mailbox=require('node:vm').runInNewContext(
+    fs.readFileSync(path.join(__dirname,'../android/ui/network.js'),'utf8')+'\nPactMailbox',
+    {navigator,setTimeout,clearTimeout,window:{addEventListener(){}}});
+  class TestMailbox extends Mailbox {
+    async initialize(){this.data={enabled:true,ack:[],outbox:[]};}
+    run(work){return work();}
+    async check(){}
+    async sync(){navigator.onLine=false;this.offline();}
+    async flush(){this.unexpectedFlush=true;}
+  }
+  const box=new TestMailbox(()=>{});
+  box.wake();
+  await new Promise(resolve=>setTimeout(resolve,25));
+  assert.equal(box.connection,'等待联网');
+  assert.equal(box.unexpectedFlush,undefined);
+  assert.match(box.problem,/当前离线/);
+}
+
 async function verifyFallback(browser){
   const a=await setup(browser,{width:800,height:850},true);
   const b=await setup(browser,{width:800,height:890});
@@ -93,7 +114,7 @@ async function verifyFallback(browser){
 }
 
 (async()=>{
-  await service();
+  await stalePoll();\n  await service();
   const browser=await chromium.launch(process.env.PACT_BROWSER?{executablePath:process.env.PACT_BROWSER}:{});
   try{await verifyFallback(browser);}finally{await browser.close();}
 })().catch(error=>{console.error(error);process.exitCode=1;});
