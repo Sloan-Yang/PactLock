@@ -90,12 +90,14 @@ sealed class League {
    }
    if(game)throw new InvalidOperationException("请从「英雄联盟」页选择安装目录并锁定游戏。");
  }
- static void CheckProduct(string path,int i){
+ static bool MatchesProduct(string path,int i){
    var v=FileVersionInfo.GetVersionInfo(path);
-   bool valid=i<4 ? (v.ProductName??"").StartsWith("League of Legends",StringComparison.OrdinalIgnoreCase)&&
+   return i<4 ? (v.ProductName??"").StartsWith("League of Legends",StringComparison.OrdinalIgnoreCase)&&
            String.Equals(v.OriginalFilename,Path.GetFileName(path),StringComparison.OrdinalIgnoreCase)
            : i==4 ? v.ProductName=="英雄联盟登录程序" : v.ProductName=="腾讯游戏统一登录系统";
-   if(!valid)throw new Exception("程序属性与国服版本不符，已停止。\r\n"+path);
+ }
+ static void CheckProduct(string path,int i){
+   if(!MatchesProduct(path,i))throw new Exception("程序属性与国服版本不符，已停止。\r\n"+path);
  }
  public static League Inspect(string dir){
    var g=new League{root=Local(dir),ids=new string[Parts.Length]};
@@ -159,6 +161,32 @@ sealed class League {
    }
    return true;
  }
+ // Only used for an approved direct recovery or its archived receipt.
+ // Patching can replace a file without changing its path. A replacement
+ // must pass the installation checks and already be executable. It never
+ // inherits the old file's identity or permission to modify its ACL.
+ internal sealed class ReleaseFiles {
+   internal int Missing,Updated,Restricted;
+   internal bool Invalid;
+   internal bool Executable {get{return Missing==0&&!Invalid&&Restricted==0;}}
+ }
+ internal ReleaseFiles InspectRelease(){
+   var files=new ReleaseFiles();
+   for(int i=0;i<Parts.Length;i++){
+     string path=PathAt(i);
+     if(!File.Exists(path)){files.Missing++;continue;}
+     using(var t=new Target(path,false)){
+       bool original=Matches(i,t);
+       if(original&&t.Locked()){files.Restricted++;continue;}
+       if(!Target.CanExecute(path)||(!original&&(t.Locked()||!MatchesProduct(path,i)))){
+         files.Invalid=true;
+         continue;
+       }
+       if(!original)files.Updated++;
+     }
+   }
+   return files;
+ }
  public string Summary(){
    int lost;int n=Count(out lost);
    return n==Parts.Length?"已验证 6 / 6  ·  关闭 PactLock 后仍禁止执行":
@@ -174,7 +202,10 @@ sealed class League {
     try{
       for(int i=0;i<Parts.Length;i++){
         string f=PathAt(i);
-        if(release&&!File.Exists(f))continue;
+        if(release){
+          if(!File.Exists(f))continue;
+          using(var current=new Target(f,false))if(!Matches(i,current))continue;
+        }
         var t=opened[i]=new Target(f,true);
         if(!Matches(i,t)){
           if(release)continue;
@@ -359,7 +390,7 @@ sealed class League {
        "将按原委托解除旧版原件锁及其已登记的副本防护。":flow.Managed?
        "已验证许可。管理员更新恢复策略后，核验通过即可恢复游戏权限。撤回仍由管理员处理。":
        CopyPolicy.Requested(g)?"这份委托仍有旧版副本防护，需按原流程重启核验并撤回策略。":
-       "已验证朋友的许可和配套恢复包。Windows 确认恢复策略生效后，立即解除 6 个原件的限制。\r\n\r\n无需专门重启。下一次正常重启后，可在再次锁定时一并清理恢复策略。";
+       "已验证朋友的许可和配套恢复包。确认恢复策略生效后，仅解除本次锁定的原件限制。对更新后的文件只检查执行权限。\r\n\r\n无需专门重启。下一次正常重启后，可在再次锁定时一并清理恢复策略。";
      else details=verifyOnly?
        "核对完整重启、Windows 策略、拦截测试和 6 个原件的执行权限。此操作不会重新部署策略或修改文件权限。":
        flow.Started?

@@ -84,10 +84,10 @@ internal sealed partial class SignedProtection {
  // User-facing observation only. It cannot retire a policy, authorize an
  // unlock, mark the delegation done or replace the elevated release checks.
  internal sealed class RecoveryProgress {
-   internal bool Loaded,Executable,Legacy,AccessVerified;
-   internal int Restricted=-1,Missing;
+   internal bool Loaded,Executable,Legacy,AccessVerified,Invalid;
+   internal int Restricted=-1,Missing,Updated;
    internal bool? Restarted;
-   internal bool Allowed {get{return Loaded&&Executable&&Restricted==0&&Missing==0&&!Legacy;}}
+   internal bool Allowed {get{return Loaded&&Executable&&Restricted==0&&Missing==0&&!Invalid&&!Legacy;}}
  }
  internal RecoveryProgress InspectRecovery(){
    var status=new RecoveryProgress();
@@ -100,9 +100,15 @@ internal sealed partial class SignedProtection {
      if(boot<=0)return status;
      status.Restarted=boot>since;
      status.Legacy=CopyPolicy.Requested(game);
-     status.Restricted=game.Count(out status.Missing);
-     if(!status.Legacy&&status.Restricted==0&&status.Missing==0)
-       status.Executable=game.OriginalsExecutable();
+     // A partially written or inaccessible EXE can fail the scan itself.
+     // Keep that distinct from a missing Windows activation event.
+     status.Invalid=true;
+     var files=game.InspectRelease();
+     status.Restricted=files.Restricted;
+     status.Missing=files.Missing;
+     status.Updated=files.Updated;
+     status.Invalid=files.Invalid;
+     status.Executable=!status.Legacy&&files.Executable;
      // An unelevated window can check the signed-image hash in event 3099
      // without opening the protected EFI volume or running a game/probe.
      host.CheckActivation(recovery,boot,true);

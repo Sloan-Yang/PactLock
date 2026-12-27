@@ -13,7 +13,7 @@ sealed partial class App {
      var p=old.record;
      p.Verify(file+".done",false);
      p.Verify(old.Permit,true);
-     if(File.Exists(old.Marker)||File.Exists(old.Pending)||CopyPolicy.Requested(old)||!old.OriginalsExecutable())return false;
+     if(File.Exists(old.Marker)||File.Exists(old.Pending)||CopyPolicy.Requested(old)||!old.InspectRelease().Executable)return false;
      if(gameRoot==null)gameRoot=old.root;
      DrawReleased(old.root);
      return true;
@@ -41,7 +41,8 @@ sealed partial class App {
    rows.Children.Clear();
    bool allowed=progress.Allowed;
    bool legacy=progress.Legacy,waitLegacy=legacy&&progress.Restarted==false;
-   bool ordinary=progress.Loaded&&!legacy&&progress.Missing==0&&progress.Restricted>0;
+   bool fileIssue=progress.Missing>0||progress.Invalid;
+   bool ordinary=progress.Loaded&&!legacy&&!fileIssue&&progress.Restricted>0;
    string state=allowed?"已放行":legacy?"旧版防护待清理":ordinary?"可以解锁":"恢复待核对";
    Header("英雄联盟",state,game.root,"Folder",allowed);
    string title,detail;
@@ -49,11 +50,14 @@ sealed partial class App {
      title="旧版副本防护仍待解除";
      detail="这份旧委托还需要撤回原副本策略。";
    }else if(progress.Missing>0){
-     title="有 "+progress.Missing+" 个游戏原件已更新或缺失";
-     detail="请核对原安装目录。原件已更新时可在下次正常重启后继续清理。";
+     title="安装目录中缺失 "+progress.Missing+" 个游戏文件";
+     detail="请等待更新完成或修复游戏后刷新。已卸载可在正常重启后清理。";
+   }else if(progress.Invalid){
+     title="游戏文件或执行权限异常";
+     detail="请检查游戏安装和文件权限。不会更改替换文件的权限。";
    }else if(allowed){
      title="游戏限制已解除";
-     detail="6 个游戏原件均有执行权限。现在可以启动游戏。";
+     detail=progress.Updated>0?"游戏已更新，当前 6 个文件均可执行。":"6 个游戏原件均有执行权限。现在可以启动游戏。";
    }else if(ordinary){
      title="仍有 "+progress.Restricted+" 个游戏原件受限";
      detail="恢复策略已生效。确认后可立即恢复原件权限。";
@@ -62,8 +66,15 @@ sealed partial class App {
      detail="请核对恢复策略及原件权限。系统尚未加载时可稍后再试。";
    }
    Step(allowed?"Tick":"Info",title,detail,compact:true);
+   if(!legacy&&fileIssue&&progress.Restarted==false){
+     Step("Shield","等待游戏文件就绪","已保留朋友的许可和恢复包。文件就绪后请刷新。",
+       "刷新状态","Retry",RefreshRecords,compact:true);
+     Hint("请先退出游戏和更新程序，再检查安装目录。",true);
+     return;
+   }
    string next=waitLegacy?"等待正常重启":allowed?"结束本次委托":ordinary?"恢复游戏权限":"核对系统状态";
    string step=waitLegacy?"使用 Windows 的「重启」后，回到这里继续解锁。":
+     allowed&&progress.Updated>0?"确认后即可再次锁定，无需朋友重新批准解锁。":
      allowed?"核对并保存结果，无需朋友再次授权。":
      ordinary?"保管人的许可和恢复包已保留，无需重新申请。":"保留原委托和恢复包，确认后继续核验。";
    string label=waitLegacy?null:allowed?(progress.Restarted==true?"完成清理":"完成解锁"):
@@ -71,12 +82,13 @@ sealed partial class App {
    Step("Shield",next,step,label,allowed?"Shield":"Unlock",
      label==null?null:(Action)(()=>GameApply(game.record,true)),compact:true);
    Hint(legacy?"本次委托包含旧版副本防护，请按原流程完成清理。":
-     ordinary||allowed?"原件放行即可启动游戏。系统策略可以稍后清理。":
+     allowed?"旧策略可稍后清理，不影响再次锁定。":
+     ordinary?"原件放行即可启动游戏。系统策略可以稍后清理。":
      "系统核验未通过时不会显示解锁成功。",!allowed&&!ordinary);
  }
  void ReadRecovery(League game,SignedProtection flow){
    Header("英雄联盟","核对恢复进度",game.root,"Folder");
-   Step("Info","正在核对恢复策略和游戏原件","核对 Windows 记录和执行权限。");
+   Step("Info","正在核对恢复策略和游戏文件","核对 Windows 记录和执行权限。");
    Hint("核对期间不会启动游戏或修改策略。");
    var placeholder=rows.Children[0];
    Task.Run(()=>{

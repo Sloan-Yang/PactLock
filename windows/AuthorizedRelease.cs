@@ -40,15 +40,16 @@ internal sealed partial class SignedProtection {
    else CheckRecoveryActivation(restore,boot);
    host.Probe(false);
    Authorize(true);
-   int missing;
-   int count=game.Count(out missing);
-   if(missing!=0)return Restart;
+   var files=game.InspectRelease();
+   if(files.Missing!=0||Managed&&files.Updated!=0)return Restart;
+   Require(!files.Invalid,"当前游戏文件的程序属性或执行权限不符合要求。请检查安装目录，未修改新版文件。");
    if(File.Exists(Access)){
      Require(SignedLeague.ReadText(Access)==Binding(restore),"原件恢复记录不匹配。");
-   }else if(count!=0){
+   }else if(files.Restricted!=0){
      game.Update(true);
    }
-   Require(game.OriginalsExecutable(),"尚未确认 6 个原件的执行权限，请检查文件和其他限制。");
+   Require(Managed?game.OriginalsExecutable():game.InspectRelease().Executable,
+     "尚未确认 6 个游戏文件的执行权限，请检查文件和其他限制。");
    VerifyLive(restore);
    Authorize(true);
    Bind(Access,restore);
@@ -62,7 +63,7 @@ internal sealed partial class SignedProtection {
  internal void FinishAccess(){
    using(Pact.Changes()){
      var progress=InspectRecovery();
-     Require(progress.AccessVerified,"还未确认恢复策略和 6 个原件均已放行。请在原委托中重试。");
+     Require(progress.AccessVerified,"还未确认恢复策略和 6 个游戏文件均已放行。请在原委托中重试。");
      Authorize(true);
      string receipt=File.Exists(game.Marker)?game.Marker:game.Pending;
      File.Move(receipt,Record.file+".done");

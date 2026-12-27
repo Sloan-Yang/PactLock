@@ -26,17 +26,17 @@ The deployment and recovery steps below apply to **signed protection**.
 
 ## Do I have to restart to unlock?
 
-**A green 已解锁 means you can play immediately.** After your friend sends the approval and matching recovery package, select **确认解锁** and confirm the Windows administrator prompt. PactLock verifies the active recovery policy, runs a built-in probe and checks execution rights on all six originals. Direct deployments close the delegation and notify the holder as soon as these checks pass. You can start a new lock in the same session.
+**A green 已解锁 means you can play immediately.** After your friend sends the approval and matching recovery package, select **确认解锁** and confirm the Windows administrator prompt. PactLock verifies the active recovery policy, runs a built-in probe and checks execution rights on all six current game files. Direct deployments close the delegation and notify the holder as soon as these checks pass. You can start a new lock in the same session.
 
 ![Verified access and the option to start a new lock](assets/unlocked.png)
 
-**Upgrading an existing lock.** Quit the old tray app and open [PactLock.exe](https://github.com/Sloan-Yang/PactLock/releases/download/v0.7.1/PactLock.exe) under the original Windows account. Keep the records, pairing and recovery package. An existing approval is still valid.
+**Upgrading an existing lock.** Quit the old tray app and open [PactLock.exe](https://github.com/Sloan-Yang/PactLock/releases/download/v0.7.2/PactLock.exe) under the original Windows account. Keep the records, pairing and recovery package. An existing approval is still valid.
 
 | Status | Next step |
 | --- | --- |
 | 可以解锁 | Select **继续解锁**. Once the recovery policy is active, PactLock can restore the remaining execution rights. |
-| 已放行 | Select [**完成解锁**](assets/recovery-allowed.png) to finish a previous version's delegation, or **完成清理** after a full restart. |
-| 恢复待核对 | Keep the records. Check the installation folder and Windows activation, then select **继续核对**. If files changed, retry cleanup after a full restart. |
+| 已放行 | Select [**完成解锁**](assets/recovery-allowed.png) to close the previous delegation. Even after a game update, if all six files pass verification you can lock again immediately with no further approval for the old release. After a full restart, select **完成清理**. |
+| 恢复待核对 | If game files are missing or invalid, let the update finish or repair the game, then select **刷新状态**. If Windows has yet to confirm policy activation, keep your records and select **继续核对** later. |
 | 旧版防护待清理 | A legacy copy policy remains. Restart as prompted and select **继续解锁**. |
 
 **Cleanup can wait.** [Microsoft’s removal guidance](https://learn.microsoft.com/en-us/windows/security/application-security/application-control/app-control-for-business/deployment/disable-appcontrol-policies) requires a full restart after the signed update to deactivate firmware protection before removal. On a direct deployment, the next confirmed lock after that restart will attempt to verify and retire eligible recovery policies. Keep the records and never delete system files manually.
@@ -49,7 +49,7 @@ The deployment and recovery steps below apply to **signed protection**.
 
 The `.release` records the holder’s consent. The `.plrestore` contains the signed recovery policy and the original policy prepared at signing. Keep both files and the existing pairing. Renaming an approval cannot provide the missing policy.
 
-1. Quit older versions from the system tray on both PCs. Open [PactLock.exe](https://github.com/Sloan-Yang/PactLock/releases/download/v0.7.1/PactLock.exe) with the original Windows accounts and stay online for automatic sync.
+1. Quit older versions from the system tray on both PCs. Open [PactLock.exe](https://github.com/Sloan-Yang/PactLock/releases/download/v0.7.2/PactLock.exe) with the original Windows accounts and stay online for automatic sync.
 2. A valid approval lets the owner retrieve the linked archive from the original holder automatically. The holder must still have the archive and the original association. Reconnect to retry, or select **重新请求**.
 3. To send directly, the holder checks the contact and delegation in **代管朋友程序** and selects **给朋友解锁**. Opening the original backup key also recognizes the paired contact. A lock interrupted after guard delivery supports this path.
 4. Once both items are verified, select **确认解锁** (**继续解锁** in earlier versions) and confirm the Windows prompt. Green **已解锁** means you can play. Managed deployments still require the original administrator.
@@ -104,7 +104,7 @@ Your friend needs a separate Windows 10 or 11 x64 PC (including Home), .NET Fram
 
 If the previous version says **签名证书已就绪** (certificate ready), **keep the certificate, pairing, request and original `.pkey`**. Upgrading the signing PC alone resolves that prompt. Update both PCs to the current release to request recovery files automatically.
 
-1. On the signing PC, exit the old app from the system tray. Run [PactLock.exe](https://github.com/Sloan-Yang/PactLock/releases/download/v0.7.1/PactLock.exe) under **the same Windows account**.
+1. On the signing PC, exit the old app from the system tray. Run [PactLock.exe](https://github.com/Sloan-Yang/PactLock/releases/download/v0.7.2/PactLock.exe) under **the same Windows account**.
 2. In **代管朋友程序**, verify the friend and request ID, then select **签发并回传** (sign and return). PactLock reuses the dedicated certificate for that request. For an expired request, the owner can select **重新申请签名** or **发送签名请求**.
 3. Confirm signing. PactLock saves the encrypted recovery package under your Windows account and returns the lock package. Use **… → 备份密钥** and **备份恢复包** to keep independent backups. For a signing test, stop before **确认锁定** on the target.
 
@@ -151,7 +151,7 @@ If the original paired device is a Mac or an Android device, keep that pairing. 
 
 1. On the original paired device, the friend selects **给朋友解锁**. The signed approval and the linked recovery package travel together. For a fully offline lock, send both the `.release` and matching `.plrestore` through a trusted channel. An approval alone cannot retire a signed policy.
 2. The owner waits for both items or imports them, selects **确认解锁**, then confirms the Windows administrator prompt. PactLock checks the approval, both policy signatures, the certificate, and the installed policy. A managed deployment requires the administrator to install the verified, higher-version recovery policy through the original channel. Once activated, select **继续解锁**.
-3. PactLock verifies the active recovery policy, runs a harmless probe and restores execution rights on all six original files. When **已解锁** is green, you can play. [Follow the cleanup instructions for your deployment](#recovery-cleanup) later.
+3. PactLock verifies the active recovery policy, runs a harmless probe and restores execution rights only on originals belonging to this lock. PactLock checks the product information and execution rights of replacements without changing their permissions. When **已解锁** is green, you can play. [Follow the cleanup instructions for your deployment](#recovery-cleanup) later.
 
 ## If something goes wrong
 

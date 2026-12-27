@@ -191,10 +191,10 @@ try {
         $rows.Children.Clear()
         $appType.GetMethod('GameRecordView',$flags).Invoke($app,@($game,$count,$lost,$active,$pending,$copies))
     }
-    function Render-Recovery([int]$count,[int]$lost,[bool]$copies,[bool]$loaded,[bool]$executable,$restarted) {
+    function Render-Recovery([int]$count,[int]$lost,[bool]$copies,[bool]$loaded,[bool]$executable,$restarted,[int]$updated=0,[bool]$invalid=$false) {
         $kind=$assembly.GetType('SignedProtection+RecoveryProgress',$true)
         $status=[Activator]::CreateInstance($kind,$true)
-        foreach($entry in @{Restricted=$count;Missing=$lost;Legacy=$copies;Loaded=$loaded;Executable=$executable;Restarted=$restarted}.GetEnumerator()){
+        foreach($entry in @{Restricted=$count;Missing=$lost;Legacy=$copies;Loaded=$loaded;Executable=$executable;Restarted=$restarted;Updated=$updated;Invalid=$invalid}.GetEnumerator()){
             $kind.GetField($entry.Key,$flags).SetValue($status,$entry.Value)
         }
         $appType.GetMethod('DrawRecovery',$flags).Invoke($app,@($game,$status))
@@ -218,6 +218,13 @@ try {
     Save-View 'recovery-allowed'
     Save-View 'recovery-allowed-compact' 664 546
     Assert-View ($window.FindName('Scroll').ScrollableHeight -le 1) 'access and action fit the compact window'
+    Render-Recovery 0 0 $false $true $true $false 6
+    Assert-View ($window.FindName('State').Text -eq '已放行' -and $rows.Children[0].FindName('Detail').Text.Contains('游戏已更新') -and
+        $rows.Children[2].FindName('Do').Content -eq '完成解锁') 'updated installation can finish the previous release immediately'
+    Save-View 'recovery-updated' 664 546
+    Assert-View ($window.FindName('Scroll').ScrollableHeight -le 1) 'updated release fits compact window'
+    Render-Recovery 0 0 $false $true $false $false 5 $true
+    Assert-View ($window.FindName('State').Text -eq '恢复待核对' -and $rows.Children[2].FindName('Do').Content -eq '刷新状态') 'invalid replacement never offers immediate completion'
     Render-Recovery 0 0 $false $true $true $true
     Assert-View ($rows.Children[2].FindName('Do').Content -eq '完成清理' -and $rows.Children[2].FindName('Do').IsEnabled -and
         !$window.FindName('Hint').Text.Contains('重启')) 'an older recovery can finish cleanup after a full restart'
@@ -231,7 +238,7 @@ try {
     Render-Recovery 0 0 $true $true $true $false
     Assert-View ($rows.Children[0].FindName('Title').Text.Contains('旧版副本防护') -and $rows.Children[2].FindName('Do').Visibility -eq 'Collapsed') 'an active legacy policy is not mistaken for clear access'
     Render-Recovery 0 1 $false $true $true $false
-    Assert-View ($rows.Children[0].FindName('Title').Text.Contains('缺失')) 'a missing original cannot show clear access'
+    Assert-View ($rows.Children[0].FindName('Title').Text.Contains('缺失') -and $rows.Children[2].FindName('Do').Content -eq '刷新状态') 'a missing original cannot show clear access'
     Render-Recovery 0 0 $false $false $true $true
     Assert-View ($window.FindName('State').Text -eq '恢复待核对' -and $rows.Children[2].FindName('Do').Content -eq '继续核对') 'no access claim without a matching current activation'
     Render-Recovery 0 0 $false $true $false $null

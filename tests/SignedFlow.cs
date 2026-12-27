@@ -198,8 +198,42 @@ static partial class SignedFlow {
    host.Boot=DateTime.UtcNow.AddMinutes(4).Ticks;
    Check(flow.RetireClosed()&&League.Current()==null&&next.OriginalsExecutable(),"both authorized releases finish independently");
  }
- internal static void Run(string temp,X509Certificate2 cert,bool upgrade,bool managed=false){
-   string work=Path.Combine(temp,managed?"managed":upgrade?"upgrade":"new");
+ // Simulate a game patch by giving existing EXEs fresh NTFS identities.
+ // Keep the old files openable by name so we can verify their ACLs later.
+ static void PatchGame(League g,Machine host,SignedProtection flow,string binding,int updated){
+   for(int i=0;i<updated;i++){
+     string path=g.PathAt(i);
+     File.Move(path,path+".old");
+     File.WriteAllBytes(path,File.ReadAllBytes(path+".old"));
+   }
+   int lost;
+   Check(g.Count(out lost)==League.Parts.Length-updated&&lost==updated&&!g.OriginalsExecutable(),
+     "updated files are not accepted as the originals for lock verification");
+   string first=g.PathAt(0);
+   File.WriteAllBytes(first,new byte[0]);
+   var incomplete=flow.InspectRecovery();
+   Check(incomplete.Invalid&&!incomplete.Allowed,"an incomplete patch cannot trigger completion");
+   File.WriteAllBytes(first,File.ReadAllBytes(g.PathAt(1)));
+   Check(flow.InspectRecovery().Invalid&&!flow.InspectRecovery().Allowed,"unrelated product in a game slot cannot complete recovery");
+   Reject<InvalidDataException>(()=>flow.Release(binding),"mismatched replacement blocks immediate release");
+   File.WriteAllBytes(first,File.ReadAllBytes(first+".old"));
+   using(var t=new Target(first,true))t.Change(true);
+   try{
+     Reject<InvalidDataException>(()=>flow.Release(binding),"a different file's deny rule is never removed");
+     Check(!Target.CanExecute(first)&&!flow.InspectRecovery().Allowed,"restricted replacement remains untouched");
+   }finally{using(var t=new Target(first,true))t.Change(false);}
+   var status=flow.InspectRecovery();
+   Check(status.Updated==updated&&status.Missing==0&&status.Restricted==League.Parts.Length-updated&&
+     status.Allowed==(updated==League.Parts.Length)&&!status.AccessVerified,"distinguish updated game files from missing ones");
+   Reject<InvalidDataException>(()=>flow.FinishAccess(),"the status display alone cannot close the old delegation");
+   host.Blocked=true;
+   try{Reject<InvalidDataException>(()=>flow.Release(binding),"updated files still need the live probe");}
+   finally{host.Blocked=false;}
+   Check(!File.Exists(g.record.file+".wdac-access")&&g.Count(out lost)==League.Parts.Length-updated,
+     "rejected release leaves original restrictions and the pending record intact");
+ }
+ internal static void Run(string temp,X509Certificate2 cert,bool upgrade,bool managed=false,int updated=0){
+   string work=Path.Combine(temp,managed?"managed":upgrade?"upgrade":"new"+updated);
    Directory.CreateDirectory(work);
    Pact.Store=Path.Combine(work,"records");
    string key=Path.Combine(work,"export.pkey");
@@ -341,10 +375,18 @@ static partial class SignedFlow {
        Check(flow.Release(binding)==SignedProtection.Restart&&!flow.InspectRecovery().Allowed&&
          g.Count(out missing)==5&&missing==1,"an absent original cannot produce a partial or false immediate unlock");
      }finally{File.Move(moved,original);}
+     if(updated!=0)PatchGame(g,host,flow,binding,updated);
      Check(flow.Release(binding)==SignedProtection.UnlockedNow&&host.Applied==2&&host.Removed==0&&g.Count(out missing)==0,
        "upgrade a six-file pending legacy release in place without reboot or duplicate deployment");
-     Check(flow.InspectRecovery().AccessVerified&&!flow.InspectRecovery().Restarted.Value&&g.OriginalsExecutable(),
-       "matching signed recovery and six original executables verified");
+     var current=flow.InspectRecovery();
+     Check(current.AccessVerified&&!current.Restarted.Value&&current.Updated==updated&&g.InspectRelease().Executable,
+       "matching signed recovery and all six current executables verified, updated = "+updated);
+     if(updated==0)Check(g.OriginalsExecutable(),"unchanged originals remain executable");
+     for(int i=0;i<updated;i++){
+       string old=g.PathAt(i)+".old";
+       Check(!Target.CanExecute(old),"displaced ACL not touched");
+       File.Delete(old);
+     }
      Reject<InvalidDataException>(()=>flow.Finish(true),"cannot mark the policy retired on live access");
      host.BadLog=true;
      Reject<InvalidDataException>(()=>flow.FinishAccess(),"the desktop independently checks the recovery event");

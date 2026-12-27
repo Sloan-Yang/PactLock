@@ -318,6 +318,8 @@ static class CustodyTest {
        SignedFlow.RunTransport(dir,cert);
        SignedFlow.RunTransport(dir,cert,true);
        SignedFlow.Run(dir,cert,false);
+       SignedFlow.Run(dir,cert,false,false,6);
+       SignedFlow.Run(dir,cert,false,false,2);
        SignedFlow.Run(dir,cert,true);
        SignedFlow.Run(dir,cert,false,true);
        Expect(true,"packaged desktop signing, delivery, authorization and recovery checks");
