@@ -17,12 +17,15 @@ static class DeviceVault {
  static readonly byte[] Context=Utf.GetBytes("PactLock/Devices/v2");
  static FileStream Guard(){
    Directory.CreateDirectory(Folder);
+   // A concurrent sync can be flushing a protected file when a reader
+   // arrives. Retry only sharing/lock violations, never permission errors.
+   var elapsed=System.Diagnostics.Stopwatch.StartNew();
    for(int attempt=0;;attempt++){
      try{return new FileStream(Path.Combine(Folder,"access.lock"),FileMode.OpenOrCreate,FileAccess.ReadWrite,FileShare.None);}
      catch(IOException error){
        int code=error.HResult&65535;
-       if(attempt>=20||(code!=32&&code!=33))throw;
-       System.Threading.Thread.Sleep(15);
+       if(elapsed.ElapsedMilliseconds>=2000||(code!=32&&code!=33))throw;
+       System.Threading.Thread.Sleep(Math.Min(60,10+attempt*5));
      }
    }
  }

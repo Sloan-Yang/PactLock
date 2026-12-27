@@ -16,6 +16,10 @@ public static class TrayCheck {
     static extern int Shell_NotifyIconGetRect(ref Identifier identifier, [Out] int[] rect);
     [DllImport("user32.dll", CharSet=CharSet.Unicode)]
     public static extern IntPtr FindWindow(string name,string title);
+    public static void HoldForWrite(string file) {
+        var handle = new System.IO.FileStream(file,System.IO.FileMode.OpenOrCreate,System.IO.FileAccess.ReadWrite,System.IO.FileShare.None);
+        new System.Threading.Thread(() => { System.Threading.Thread.Sleep(650); handle.Dispose(); }).Start();
+    }
     public static bool Registered(IntPtr window,int id) {
         Identifier item = new Identifier { size=Marshal.SizeOf(typeof(Identifier)), window=window, id=id };
         return Shell_NotifyIconGetRect(ref item,new int[4]) >= 0;
@@ -87,6 +91,17 @@ try {
     Assert-Tray (!$window.IsVisible -and $null -eq $field.GetValue($app)) 'explicit quit disposes the tray'
     if ($shell) { Assert-Tray (![TrayCheck]::Registered($handle,$id)) 'Explorer removed the icon on quit' }
     Assert-Tray (!(Test-Path -LiteralPath $store)) 'tray operations did not create records'
+    $vault = $assembly.GetType('DeviceVault')
+    $load = $vault.GetMethod('Load',[Reflection.BindingFlags]'Static,NonPublic')
+    $folder = $store + '.devices'
+    New-Item -ItemType Directory -Path $folder | Out-Null
+    try {
+        [TrayCheck]::HoldForWrite((Join-Path $folder 'access.lock'))
+        $state = [Text.Encoding]::UTF8.GetString($load.Invoke($null,$null))
+        Assert-Tray ($state -eq 'null') 'short concurrent vault writes do not abort a read or alter custody'
+    } finally {
+        Remove-Item -LiteralPath $folder -Force -Recurse
+    }
 } finally {
     $appType.GetMethod('StopTray',$flags).Invoke($app,$null)
     $appType.GetField('busy',$flags).SetValue($app,$false)

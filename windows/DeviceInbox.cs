@@ -80,13 +80,17 @@ sealed partial class DeviceInbox : IDisposable {
  // mailbox operation, resend a lock after a timeout or include a pact ID.
  internal static readonly string MetricsChoice=Path.Combine(
     Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),"PactLock","Preferences","usage-opt-in");
+ readonly object reportGate=new object();
  DateTime nextReport;
- internal void ReportUsage(bool locked){
-   if(!interactive||!File.Exists(MetricsChoice)||(!locked&&DateTime.UtcNow<nextReport))return;
-   nextReport=DateTime.UtcNow.AddHours(24);
+ internal void ReportUsage(bool locked,DeviceProfile current=null){
+   if(!interactive||!File.Exists(MetricsChoice))return;
+   lock(reportGate){
+     if(!locked&&DateTime.UtcNow<nextReport)return;
+     nextReport=DateTime.UtcNow.AddHours(24);
+   }
    Task.Run(async ()=>{
      try{
-       var info=DeviceProfile.Load();
+       var info=current??DeviceProfile.Load();
        if(info==null||!info.enabled||!File.Exists(MetricsChoice))return;
        var fields=new Dictionary<string,string>{
          {"platform","windows"},{"version",typeof(DeviceInbox).Assembly.GetName().Version.ToString(3)}};
@@ -121,7 +125,7 @@ sealed partial class DeviceInbox : IDisposable {
        });
        info=updated.me;
        ack.RemoveAll(x=>sent.Contains(x));
-       ReportUsage(false);
+       ReportUsage(false,info);
      }finally{operations.Release();}
    }else{
      result=await Call(http,info,signer,"sync",token,new{ack=ack.ToArray()});
