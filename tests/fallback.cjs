@@ -114,7 +114,8 @@ async function verifyFallback(browser){
 }
 
 (async()=>{
-  await stalePoll();\n  await service();
+  await stalePoll();
+  await service();
   const browser=await chromium.launch(process.env.PACT_BROWSER?{executablePath:process.env.PACT_BROWSER}:{});
   try{await verifyFallback(browser);}finally{await browser.close();}
 })().catch(error=>{console.error(error);process.exitCode=1;});
